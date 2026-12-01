@@ -14,6 +14,8 @@ export interface AccionesGesto {
   /** al mantener pulsado: empieza el modo «pintar arrastrando» */
   alIniciarPintura(cx: number, cy: number): void;
   alPintarArrastrando(cx: number, cy: number): void;
+  /** ¿Deslizar desde este punto pinta (en vez de mover la vista)? */
+  empiezaPintando(cx: number, cy: number): boolean;
 }
 
 /**
@@ -151,6 +153,8 @@ export class Viewport {
     let pellizco: { d: number; s: number; cx: number; cy: number; tx: number; ty: number } | null = null;
     let movido = false;
     let pintando = false;
+    /** el dedo bajó sobre una zona que se puede pintar: si se desliza, pinta en vez de mover */
+    let deslizaPintando = false;
     let temporizador = 0;
     const cancelarEspera = (): void => window.clearTimeout(temporizador);
 
@@ -166,6 +170,7 @@ export class Viewport {
         arrastre = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty };
         movido = false;
         pintando = false;
+        deslizaPintando = acciones.empiezaPintando(e.clientX, e.clientY);
         temporizador = window.setTimeout(() => {
           if (movido || puntos.size !== 1) return;
           pintando = true;
@@ -212,6 +217,12 @@ export class Viewport {
         if (!movido && Math.hypot(dx, dy) > UMBRAL_ARRASTRE) {
           movido = true;
           cancelarEspera();
+          if (deslizaPintando) {
+            pintando = true;
+            acciones.alIniciarPintura(arrastre.x, arrastre.y);
+            acciones.alPintarArrastrando(e.clientX, e.clientY);
+            return;
+          }
         }
         if (movido) {
           this.tx = arrastre.tx + dx;

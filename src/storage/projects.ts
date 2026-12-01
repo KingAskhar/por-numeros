@@ -44,7 +44,7 @@ export async function eliminarProyecto(id: string): Promise<void> {
 }
 
 export type CambiosProgreso = Partial<
-  Pick<Proyecto, 'rellenas' | 'orden' | 'miniatura' | 'tiempoMs' | 'versionPipeline'>
+  Pick<Proyecto, 'rellenas' | 'orden' | 'miniatura' | 'tiempoMs' | 'ayudasUsadas' | 'versionPipeline'>
 >;
 
 /** Actualiza el progreso sin reescribir la imagen fuente desde la interfaz. */

@@ -89,6 +89,8 @@ export interface Proyecto {
   versionPipeline: number;
   /** milisegundos coloreando */
   tiempoMs: number;
+  /** ayudas gastadas en este dibujo (buscar, bomba o varita); falta en láminas anteriores */
+  ayudasUsadas?: number;
 }
 
 export type Etapa = 'preparando' | 'agrupando' | 'separando' | 'numerando' | 'trazando';

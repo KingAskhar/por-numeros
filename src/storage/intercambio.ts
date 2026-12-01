@@ -16,6 +16,7 @@ interface ProyectoSerializado {
   opciones: unknown;
   versionPipeline: number;
   tiempoMs: number;
+  ayudasUsadas?: number;
   /** base64 */
   rellenas: string;
   orden: number[];
@@ -74,6 +75,7 @@ export async function exportarProyectos(proyectos: Proyecto[]): Promise<Blob> {
       opciones: p.opciones,
       versionPipeline: p.versionPipeline,
       tiempoMs: p.tiempoMs,
+      ayudasUsadas: p.ayudasUsadas ?? 0,
       rellenas: bytesABase64(p.rellenas),
       orden: Array.from(p.orden),
       imagen: await blobADataUrl(p.imagenFuente),
@@ -127,6 +129,7 @@ function aProyecto(x: unknown): Proyecto {
     orden: Int32Array.from(o.orden),
     versionPipeline: o.versionPipeline,
     tiempoMs: Math.max(0, o.tiempoMs),
+    ayudasUsadas: esNumero(o.ayudasUsadas) ? Math.max(0, Math.floor(o.ayudasUsadas)) : 0,
   };
 }
 

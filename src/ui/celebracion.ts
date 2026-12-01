@@ -29,9 +29,10 @@ export function celebrar(o: OpcionesFin): void {
   dlg.showModal();
 }
 
-const MS_POR_ZONA = 8;
-const DURACION_MIN = 2500;
-const DURACION_MAX = 8000;
+/** Unos 20 % más lenta que la primera versión, para disfrutar el proceso. */
+const MS_POR_ZONA = 9.6;
+const DURACION_MIN = 3000;
+const DURACION_MAX = 9600;
 
 /**
  * Repite el coloreado en el orden en que se pintó cada zona.

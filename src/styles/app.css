@@ -403,16 +403,13 @@ input[type='range'] {
   scroll-padding-inline: 16px;
   scrollbar-width: thin;
 }
-/* Muchos colores: dos filas que se desplazan en horizontal. */
+/* Una sola fila (preferencia del usuario); el botón despliega la cuadrícula completa. */
 .tray.muchos .tray-lista {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, 46px);
-  grid-auto-columns: 46px;
   gap: 8px;
 }
 /* Abierta: cuadrícula completa con desplazamiento vertical. */
 .tray.abierta .tray-lista {
+  display: grid;
   grid-auto-flow: row;
   grid-template-rows: none;
   grid-template-columns: repeat(auto-fill, 46px);
@@ -584,4 +581,30 @@ input[type='range'] {
   .bar {
     gap: 8px;
   }
+}
+
+/* ---------- ayudas limitadas ---------- */
+#zLupa {
+  position: relative;
+}
+.insignia {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+#zLupa.agotado {
+  opacity: 0.5;
+}
+#zLupa.agotado .insignia {
+  background: var(--muted);
 }

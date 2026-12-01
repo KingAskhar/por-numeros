@@ -21,6 +21,7 @@ const MINIATURA_CADA = 15;
 const PAUSA_MAX_MS = 120_000;
 const ZOOM_PASO = 1.5;
 const DESPLAZAMIENTO_TECLA = 60;
+const AYUDAS_POR_DIBUJO = 2;
 const VIBRACION_ZONA_MS = 8;
 const VIBRACION_COLOR_MS = 30;
 
@@ -56,13 +57,12 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   let seleccionado = 0;
   let vistaResultado = false;
-  let cursorLupa = 0;
   let desdeMiniatura = 0;
   let tiempoMs = proyecto.tiempoMs;
   let marcaTiempo = performance.now();
   let temporizadorGuardar = 0;
   let cancelarRepeticion: (() => void) | null = null;
-  let avisoArrastre = false;
+  let ayudasUsadas = progresoValido ? (proyecto.ayudasUsadas ?? 0) : 0;
   let cerrado = false;
 
   const ac = new AbortController();
@@ -105,7 +105,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   function elegir(i: number): void {
     if (cancelarRepeticion) return;
     seleccionado = i;
-    cursorLupa = 0;
     refrescarProgreso();
     bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
     bandeja.enfocar(i);
@@ -167,8 +166,8 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       terminar();
       return;
     }
-    // Sigue con el número siguiente, que por la numeración queda al lado del que se terminó.
-    siguienteIncompleto();
+    // El siguiente número lo elige la persona (no se cambia solo).
+    bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
     refrescarProgreso();
   }
 
@@ -191,26 +190,47 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     if (z >= 0 && !rellenas[z] && lamina.colorDeZona[z] === seleccionado) pintar(z, cx, cy);
   }
 
-  function lupa(): void {
-    const pendientes: number[] = [];
-    for (let z = 0; z < R; z++)
-      if (!rellenas[z] && lamina.colorDeZona[z] === seleccionado) pendientes.push(z);
-    if (!pendientes.length) {
-      aviso('Ya no quedan zonas de este color');
-      return;
+  /** Gasta una ayuda si quedan; si no, avisa y devuelve false. */
+  function gastarAyuda(): boolean {
+    if (ayudasUsadas >= AYUDAS_POR_DIBUJO) {
+      aviso('Ya usaste las ayudas de este dibujo');
+      vibrar(40);
+      return false;
     }
-    pendientes.sort((a, b) => lamina.etiquetas.radio[b] - lamina.etiquetas.radio[a]);
-    const z = pendientes[cursorLupa % pendientes.length];
-    cursorLupa++;
+    ayudasUsadas++;
+    mostrarAyudas();
+    programarGuardado();
+    return true;
+  }
+
+  function mostrarAyudas(): void {
+    const quedan = AYUDAS_POR_DIBUJO - ayudasUsadas;
+    const boton = porId('zLupa');
+    porId('ayudasRestantes').textContent = String(quedan);
+    boton.classList.toggle('agotado', quedan === 0);
+    boton.setAttribute('aria-label', `Ayuda: llevar a una zona pendiente (quedan ${quedan})`);
+  }
+
+  /**
+   * Ayuda «buscar»: lleva a la zona pendiente más difícil de ver (la más pequeña) del número
+   * elegido; si ese número ya está completo, a la más pequeña de cualquier número, y lo elige.
+   */
+  function lupa(): void {
+    let mejor = -1;
+    let mejorDeOtro = -1;
+    for (let z = 0; z < R; z++) {
+      if (rellenas[z]) continue;
+      const area = lamina.areaDeZona[z];
+      if (lamina.colorDeZona[z] === seleccionado) {
+        if (mejor < 0 || area < lamina.areaDeZona[mejor]) mejor = z;
+      } else if (mejorDeOtro < 0 || area < lamina.areaDeZona[mejorDeOtro]) mejorDeOtro = z;
+    }
+    const z = mejor >= 0 ? mejor : mejorDeOtro;
+    if (z < 0 || !gastarAyuda()) return;
+    if (mejor < 0) elegir(lamina.colorDeZona[z]);
     const { x, y, radio } = lamina.etiquetas;
     vista.centrarEn((x[z] + 0.5) * K, (y[z] + 0.5) * K, 40 / (radio[z] * K));
     numeros.resaltar(z);
-    const n = pendientes.length;
-    aviso(
-      n === 1
-        ? `Queda 1 zona del número ${seleccionado + 1}`
-        : `Quedan ${n} zonas del número ${seleccionado + 1}`,
-    );
   }
 
   function acumularTiempo(): void {
@@ -241,6 +261,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       rellenas: rellenas.slice(),
       orden: Int32Array.from(orden),
       tiempoMs,
+      ayudasUsadas,
       versionPipeline: lamina.versionPipeline,
     };
     try {
@@ -312,13 +333,15 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     alIniciarPintura: (cx, cy) => {
       if (vistaResultado) return;
       vibrar(15);
-      if (!avisoArrastre) {
-        aviso(`Arrastra para pintar las zonas del número ${seleccionado + 1}`);
-        avisoArrastre = true;
-      }
       arrastrar(cx, cy);
     },
     alPintarArrastrando: arrastrar,
+    // Deslizar desde una zona pendiente del color elegido pinta; desde cualquier otra, mueve la vista.
+    empiezaPintando: (cx, cy) => {
+      if (vistaResultado || cancelarRepeticion) return false;
+      const z = zonaEn(cx, cy);
+      return z >= 0 && !rellenas[z] && lamina.colorDeZona[z] === seleccionado;
+    },
   });
 
   porId('zMas').addEventListener('click', () => vista.zoomCentro(ZOOM_PASO), senal);
@@ -397,6 +420,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   if (!siguienteIncompleto()) elegir(0);
   vista.ajustar();
   refrescarProgreso();
+  mostrarAyudas();
   void document.fonts?.ready.then(() => numeros.pedir());
   void guardar(true);
 
