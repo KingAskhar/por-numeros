@@ -69,6 +69,8 @@ Con el teléfono conectado por USB y la depuración USB activada, Android Studio
 
 ## Continuar el trabajo en otra computadora
 
+Lo que quedó a medio hacer y los próximos pasos están en [docs/PENDIENTE.md](docs/PENDIENTE.md).
+
 ```bash
 # la primera vez
 git clone https://github.com/KingAskhar/por-numeros.git
