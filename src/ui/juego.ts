@@ -22,6 +22,8 @@ const PAUSA_MAX_MS = 120_000;
 const ZOOM_PASO = 1.5;
 const DESPLAZAMIENTO_TECLA = 60;
 const AYUDAS_POR_DIBUJO = 2;
+/** Radio de la bomba, como fracción de la diagonal de la imagen. */
+const RADIO_BOMBA = 0.09;
 const VIBRACION_ZONA_MS = 8;
 const VIBRACION_COLOR_MS = 30;
 
@@ -62,6 +64,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   let marcaTiempo = performance.now();
   let temporizadorGuardar = 0;
   let cancelarRepeticion: (() => void) | null = null;
+  let bombaArmada = false;
   let ayudasUsadas = progresoValido ? (proyecto.ayudasUsadas ?? 0) : 0;
   let cerrado = false;
 
@@ -145,13 +148,19 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   /** Pinta la zona `z`; el color se expande desde el punto de cliente (cx, cy). */
   function pintar(z: number, cx: number, cy: number): void {
+    const p = vista.aTablero(cx, cy);
+    pintarDesde(z, p.x / K, p.y / K);
+  }
+
+  /** Pinta la zona `z`; el color se expande desde (wx, wy), en píxeles de trabajo. */
+  function pintarDesde(z: number, wx: number, wy: number): void {
+    if (rellenas[z]) return;
     const c = lamina.colorDeZona[z];
     rellenas[z] = 1;
     orden.push(z);
     hechos[c]++;
     desdeMiniatura++;
-    const p = vista.aTablero(cx, cy);
-    animador.iniciar(z, p.x / K, p.y / K);
+    animador.iniciar(z, wx, wy);
     numeros.desvanecer(z);
     refrescarProgreso();
     programarGuardado();
@@ -173,6 +182,10 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   function tocar(cx: number, cy: number): void {
     if (vistaResultado || cancelarRepeticion) return;
+    if (bombaArmada) {
+      explotarBomba(cx, cy);
+      return;
+    }
     const z = zonaEn(cx, cy);
     if (z < 0 || rellenas[z]) return;
     const c = lamina.colorDeZona[z];
@@ -203,12 +216,64 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     return true;
   }
 
+  /** Las tres ayudas (buscar, varita, bomba) comparten el mismo contador. */
   function mostrarAyudas(): void {
     const quedan = AYUDAS_POR_DIBUJO - ayudasUsadas;
-    const boton = porId('zLupa');
-    porId('ayudasRestantes').textContent = String(quedan);
-    boton.classList.toggle('agotado', quedan === 0);
-    boton.setAttribute('aria-label', `Ayuda: llevar a una zona pendiente (quedan ${quedan})`);
+    for (const boton of document.querySelectorAll<HTMLElement>('#juego .herramienta')) {
+      const insignia = boton.querySelector('.insignia');
+      if (insignia) insignia.textContent = String(quedan);
+      boton.classList.toggle('agotado', quedan === 0);
+    }
+    porId('zLupa').setAttribute('aria-label', `Ayuda: llevar a una zona pendiente (quedan ${quedan})`);
+  }
+
+  /** Varita: pinta todas las zonas pendientes del número elegido. */
+  function varita(): void {
+    if (vistaResultado || cancelarRepeticion) return;
+    const pendientes: number[] = [];
+    for (let z = 0; z < R; z++)
+      if (!rellenas[z] && lamina.colorDeZona[z] === seleccionado) pendientes.push(z);
+    if (!pendientes.length) {
+      aviso('Elige un número que tenga zonas pendientes');
+      return;
+    }
+    if (!gastarAyuda()) return;
+    const { x, y } = lamina.etiquetas;
+    for (const z of pendientes) pintarDesde(z, x[z] + 0.5, y[z] + 0.5);
+  }
+
+  /** Bomba: el botón la arma; el siguiente toque en la lámina pinta las zonas pendientes alrededor. */
+  function alternarBomba(): void {
+    if (vistaResultado || cancelarRepeticion) return;
+    if (!bombaArmada && ayudasUsadas >= AYUDAS_POR_DIBUJO) {
+      aviso('Ya usaste las ayudas de este dibujo');
+      return;
+    }
+    bombaArmada = !bombaArmada;
+    porId('zBomba').setAttribute('aria-pressed', String(bombaArmada));
+    if (bombaArmada) aviso('Toca la lámina donde quieras pintar');
+  }
+
+  function explotarBomba(cx: number, cy: number): void {
+    bombaArmada = false;
+    porId('zBomba').setAttribute('aria-pressed', 'false');
+    const p = vista.aTablero(cx, cy);
+    const bx = p.x / K;
+    const by = p.y / K;
+    const radio = Math.hypot(W, lamina.alto) * RADIO_BOMBA;
+    const alcanzadas: number[] = [];
+    for (let z = 0; z < R; z++) {
+      if (rellenas[z]) continue;
+      const d = Math.hypot(lamina.etiquetas.x[z] + 0.5 - bx, lamina.etiquetas.y[z] + 0.5 - by);
+      if (d <= radio) alcanzadas.push(z);
+    }
+    if (!alcanzadas.length) {
+      aviso('Ahí no quedan zonas por pintar');
+      return;
+    }
+    if (!gastarAyuda()) return;
+    vibrar(VIBRACION_COLOR_MS);
+    for (const z of alcanzadas) pintarDesde(z, bx, by);
   }
 
   /**
@@ -348,6 +413,8 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   porId('zMenos').addEventListener('click', () => vista.zoomCentro(1 / ZOOM_PASO), senal);
   porId('zAjustar').addEventListener('click', () => vista.ajustar(), senal);
   porId('zLupa').addEventListener('click', lupa, senal);
+  porId('zVarita').addEventListener('click', varita, senal);
+  porId('zBomba').addEventListener('click', alternarBomba, senal);
   const btnResultado = porId('btnResultado');
   btnResultado.setAttribute('aria-pressed', 'false');
   btnResultado.addEventListener(

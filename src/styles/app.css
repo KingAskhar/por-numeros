@@ -608,3 +608,17 @@ input[type='range'] {
 #zLupa.agotado .insignia {
   background: var(--muted);
 }
+.herramienta {
+  position: relative;
+}
+.herramienta.agotado {
+  opacity: 0.5;
+}
+.herramienta.agotado .insignia {
+  background: var(--muted);
+}
+#zBomba[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}

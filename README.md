@@ -15,7 +15,9 @@ Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servid
 - **Contornos vectoriales** suaves compartidos entre zonas vecinas (sin huecos ni costuras).
 - Números nítidos a cualquier zoom; los que serían ilegibles se ocultan hasta acercar.
 - Tocar para pintar, con el color expandiéndose desde el dedo; **mantener pulsado y arrastrar para pintar varias zonas** seguidas.
-- Lupa: lleva a la siguiente zona pendiente del color elegido y la marca con un anillo.
+- **Ayudas** (2 por dibujo, a elegir): buscar la zona pendiente más difícil de ver, **varita** (pinta todo un número) y **bomba** (pinta alrededor del dedo).
+- **Líneas del dibujo impresas**: los trazos oscuros de la imagen se ven desde el inicio, como en un libro para colorear.
+- Lámina para imprimir en **PDF tamaño carta**, vectorial.
 - Los colores terminados salen de la bandeja; al completar uno se elige el siguiente.
 - Al terminar: resumen, **repetición animada** de cómo la pintaste y descarga.
 - Exportación: **lámina SVG vectorial**, lámina PNG para imprimir con leyenda, e imagen terminada en PNG.
