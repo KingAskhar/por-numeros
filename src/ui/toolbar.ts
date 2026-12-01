@@ -15,7 +15,7 @@ export function mostrarProgreso(texto: string): void {
   porId('progreso').textContent = texto;
 }
 
-export type TipoDescarga = 'svg' | 'lamina' | 'resultado' | 'copia';
+export type TipoDescarga = 'svg' | 'pdf' | 'lamina' | 'resultado' | 'copia';
 
 /** Abre la hoja de descargas y resuelve con la opción elegida (o null si se cancela). */
 export function elegirDescarga(): Promise<TipoDescarga | null> {
@@ -25,7 +25,7 @@ export function elegirDescarga(): Promise<TipoDescarga | null> {
       'close',
       () => {
         const v = dlg.returnValue;
-        res(v === 'svg' || v === 'lamina' || v === 'resultado' || v === 'copia' ? v : null);
+        res(v === 'svg' || v === 'pdf' || v === 'lamina' || v === 'resultado' || v === 'copia' ? v : null);
       },
       { once: true },
     );

@@ -143,7 +143,7 @@ Pasos, en este orden:
 4. Colores automáticos (`autocolor.ts`): k-means++ con 240 tonos sobre una muestra de 24 000 píxeles; luego se unen de a pares los más parecidos mientras su ΔE2000 sea menor al umbral (promedio ponderado por superficie) y se absorben los colores con menos superficie que la fracción mínima. Asignar todos los píxeles al centro más cercano.
 5. Dos pasadas de filtro de mayoría 3×3 (cambia el píxel si un color tiene ≥ 5 de 9).
 6. Fusión de zonas pequeñas: componentes conexas con vecindad 4; cada zona con área menor al mínimo toma el color del vecino más grande con el que comparte más borde. Repetir hasta 12 veces o hasta que no haya cambios.
-7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo. Hasta 4 pasadas. Luego repetir el paso 6.
+7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo (hasta 4 pasadas), y de halos de borde: radio < 2.6 y área < 3 × mínimo (hasta 3 pasadas). Luego repetir el paso 6.
 8. Componentes finales, transformada de distancia, y la etiqueta de cada zona en su punto más interior (polo de inaccesibilidad aproximado).
 9. Paleta: color promedio RGB de cada grupo, ordenada por luminancia, eliminando colores sin píxeles.
 
@@ -206,7 +206,7 @@ Fase 2, calidad:
 
 1. ✅ Suavizado con preservación de bordes (filtro bilateral).
 2. ✅ Contornos vectoriales: trazado de bordes entre zonas, simplificación (Douglas-Peucker) y suavizado (Chaikin), compartiendo bordes entre zonas vecinas para que no queden huecos.
-3. ✅ Exportación SVG de la lámina. ⏳ Lámina imprimible en PDF tamaño carta.
+3. ✅ Exportación SVG de la lámina. ✅ Lámina imprimible en PDF tamaño carta (vectorial, sin dependencias: `render/pdf.ts`).
 4. ✅ Capa de números nítida según el zoom.
 
 Fase 3, extras:

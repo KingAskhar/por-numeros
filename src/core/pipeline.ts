@@ -19,8 +19,9 @@ import { mulberry32, SEMILLA } from './rng';
  * v2 → colores automáticos (ΔE2000) y dificultad en lugar de colores + detalle.
  * v3 → zonas grandes divididas en piezas y numeración por bloques.
  * v4 → piezas más grandes (menos cortes artificiales).
+ * v5 → fusión de halos de borde (franjas angostas por el suavizado).
  */
-export const VERSION_PIPELINE = 4;
+export const VERSION_PIPELINE = 5;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -86,6 +87,12 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
 
 const LADO_PANTALLA = 1920;
 const RADIO_DELGADA = 1.6;
+/**
+ * Halos de borde: al suavizar (antialiasing, JPEG) queda una franja angosta de color intermedio
+ * entre la figura y el fondo. Una zona así de angosta y pequeña se une a su vecina principal.
+ */
+const RADIO_HALO = 2.6;
+const AREA_HALO = 3;
 
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -131,7 +138,9 @@ export function procesar(
   const pequena = (area: number): boolean => area < areaMin;
   const delgada = (area: number, radio: number): boolean => radio < RADIO_DELGADA && area < areaMin * 5;
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 12);
+  const halo = (area: number, radio: number): boolean => radio < RADIO_HALO && area < areaMin * AREA_HALO;
   etiqueta = fusionar(etiqueta, W, H, delgada, true, 4);
+  etiqueta = fusionar(etiqueta, W, H, halo, true, 3);
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 6);
 
   const cc = componentes(etiqueta, W, H);

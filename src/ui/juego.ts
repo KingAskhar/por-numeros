@@ -2,6 +2,7 @@ import { AnimadorRelleno } from '../render/animacion';
 import { COLOR_RESALTE, COLOR_RESALTE_FUERTE, Tablero, type EstadoTablero } from '../render/board';
 import { laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
 import { CapaNumeros } from '../render/numeros';
+import { laminaPDF } from '../render/pdf';
 import { Viewport } from '../render/viewport';
 import { actualizarProgreso, obtenerProyecto, type CambiosProgreso } from '../storage/projects';
 import type { Lamina, Proyecto } from '../types';
@@ -266,6 +267,8 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
         await guardar(false);
         const actual = await obtenerProyecto(proyecto.id);
         if (actual) await guardarCopiaLamina(actual);
+      } else if (tipo === 'pdf') {
+        await guardarArchivo(await laminaPDF(lamina, proyecto.nombre), `${base}-lamina.pdf`);
       } else if (tipo === 'svg')
         await guardarArchivo(laminaSVG(lamina, proyecto.nombre), `${base}-lamina.svg`);
       else if (tipo === 'lamina') await guardarArchivo(await laminaPNG(lamina), `${base}-lamina.png`);
