@@ -16,11 +16,13 @@ Hecho y subido:
 - Tarjeta «Dibujo del día» y botón «Explorar la biblioteca» en el inicio (solo aparecen si existe el catálogo).
 - Nueva lámina abre una obra de la biblioteca con la ruta `#/nueva/biblioteca/<id>`.
 
+Imágenes: **incluidas** en `public/biblioteca/` (31 obras, 12 MB, cada una ≤ 500 KB): fantasía 10, japoneses 7, naturaleza 6, pinturas 8. Todas CC0 o dominio público según el museo (Met, Art Institute de Chicago) o Wikimedia Commons; autor, fuente y licencia en `biblioteca.json` y en la sección «Créditos» de la pantalla.
+
 Falta:
 
-- **Las imágenes.** En el computador del trabajo quedó corriendo una descarga; sus archivos NO están en el repositorio. Hay que (re)crear `public/biblioteca/` con ~30 obras de **dominio público o CC0** (Met Open Access, Art Institute of Chicago, Wikimedia Commons con PD-old), reducidas a ≤ 1600 px en JPEG ≤ 500 KB, y `biblioteca.json` con `{ id, archivo, titulo, autor, fecha, categoria, fuente, licencia, ancho, alto }`. Categorías: `fantasia`, `japoneses`, `naturaleza`, `pinturas`.
-- Obras aprobadas por el usuario: La gran ola y Fuji rojo (Hokusai), Puente bajo la lluvia (Hiroshige), koi/grullas/cerezos; aves de Audubon, rosas de Redouté, Haeckel, William Morris; Van Gogh, Monet, Mucha, Klimt; fantasía y mitología (Rackham — El anillo del nibelungo, John Bauer — trolls, Gustave Doré, vasijas griegas, papiros egipcios).
-- El usuario ya dio permiso para descargarlas. Mostrarle cómo queda cada una como lámina antes de publicar.
+- **Revisarlas con el usuario**: mostrarle cómo queda cada obra como lámina y quitar las que no le gusten (borrar el archivo y su entrada en `biblioteca.json`).
+- Ojo: `dore-hipogrifo` y `haeckel-polillas` son en blanco y negro (necesitan el modo dibujo de la sección 2). Las dos egipcias son copias de pinturas de tumbas hechas a inicios del siglo XX que el Met marca como dominio público.
+- Publicar una versión nueva del APK cuando estén revisadas (el APK pasará de ~5 MB a ~17 MB).
 
 ## 2. Dibujos en blanco y negro (libros para colorear) — empezado
 
