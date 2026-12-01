@@ -4,6 +4,8 @@ Convierte cualquier imagen en una lámina para colorear por números, al estilo 
 
 Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servidor y las imágenes nunca salen del dispositivo.
 
+**Pruébala:** https://kingaskhar.github.io/por-numeros/
+
 ## Funciones
 
 - Galería **«Mis láminas»** con miniatura, porcentaje y tiempo de cada lámina (guardadas en IndexedDB).
