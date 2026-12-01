@@ -19,6 +19,7 @@ Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servid
 - Los colores terminados salen de la bandeja; al completar uno se elige el siguiente.
 - Al terminar: resumen, **repetición animada** de cómo la pintaste y descarga.
 - Exportación: **lámina SVG vectorial**, lámina PNG para imprimir con leyenda, e imagen terminada en PNG.
+- **Copias de las láminas con su progreso**: exporta una lámina para seguirla en otro dispositivo, o guarda una copia de seguridad de todas desde Configuración, e impórtalas con «Importar».
 - Teclado: `+` `-` zoom, `0` ajustar, flechas para desplazar, `[` `]` para cambiar de color.
 - Tema claro y oscuro, respeta `prefers-reduced-motion`.
 
