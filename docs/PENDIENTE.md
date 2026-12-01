@@ -4,7 +4,7 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.3.2** (Releases de GitHub).
+- Última versión publicada para Android: **v0.4.0** (Releases de GitHub), con la biblioteca incluida.
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
@@ -22,7 +22,7 @@ Falta:
 
 - **Revisarlas con el usuario**: mostrarle cómo queda cada obra como lámina y quitar las que no le gusten (borrar el archivo y su entrada en `biblioteca.json`).
 - Ojo: `dore-hipogrifo` y `haeckel-polillas` son en blanco y negro (necesitan el modo dibujo de la sección 2). Las dos egipcias son copias de pinturas de tumbas hechas a inicios del siglo XX que el Met marca como dominio público.
-- Publicar una versión nueva del APK cuando estén revisadas (el APK pasará de ~5 MB a ~17 MB).
+- La v0.4.0 ya incluye las 31 obras (APK de ~17 MB); si se quitan obras tras revisarlas, publicar una versión nueva.
 
 ## 2. Dibujos en blanco y negro (libros para colorear) — empezado
 
