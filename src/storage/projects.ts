@@ -1,0 +1,99 @@
+import { OPCIONES_POR_DEFECTO, type Detalle, type Opciones, type Proyecto } from '../types';
+import { abrirDb } from './db';
+
+export async function listarProyectos(): Promise<Proyecto[]> {
+  const db = await abrirDb();
+  const todos = await db.getAllFromIndex('proyectos', 'actualizado');
+  return todos.reverse();
+}
+
+export async function obtenerProyecto(id: string): Promise<Proyecto | undefined> {
+  return (await abrirDb()).get('proyectos', id);
+}
+
+export async function guardarProyecto(p: Proyecto): Promise<void> {
+  await (await abrirDb()).put('proyectos', p);
+}
+
+export async function eliminarProyecto(id: string): Promise<void> {
+  await (await abrirDb()).delete('proyectos', id);
+}
+
+export type CambiosProgreso = Partial<
+  Pick<Proyecto, 'rellenas' | 'orden' | 'miniatura' | 'tiempoMs' | 'versionPipeline'>
+>;
+
+/** Actualiza el progreso sin reescribir la imagen fuente desde la interfaz. */
+export async function actualizarProgreso(id: string, cambios: CambiosProgreso): Promise<void> {
+  const db = await abrirDb();
+  const tx = db.transaction('proyectos', 'readwrite');
+  try {
+    const actual = await tx.store.get(id);
+    if (actual) await tx.store.put({ ...actual, ...cambios, actualizado: Date.now() });
+  } finally {
+    // tx.done rechaza si la transacción falla (p. ej. sin espacio): así el error llega al llamador.
+    await tx.done;
+  }
+}
+
+export function nuevoId(): string {
+  return typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+const CLAVE_PROTOTIPO = 'pxn:project';
+
+interface ProyectoPrototipo {
+  src?: string;
+  colors?: number;
+  detail?: string;
+  smooth?: number;
+  reveal?: boolean;
+}
+
+const DETALLES_VALIDOS: Detalle[] = ['bajo', 'medio', 'alto', 'maximo'];
+
+/**
+ * Importa una sola vez la lámina guardada por el prototipo en localStorage.
+ * El progreso no se migra: el pipeline cambió y los ids de zona ya no coinciden.
+ */
+export async function migrarDesdePrototipo(miniaturaVacia: Blob): Promise<boolean> {
+  let datos: ProyectoPrototipo | null = null;
+  try {
+    const crudo = localStorage.getItem(CLAVE_PROTOTIPO);
+    datos = crudo ? (JSON.parse(crudo) as ProyectoPrototipo) : null;
+  } catch {
+    return false;
+  }
+  if (!datos?.src?.startsWith('data:image/')) return false;
+  try {
+    const imagen = await (await fetch(datos.src)).blob();
+    const opciones: Opciones = {
+      colores: typeof datos.colors === 'number' ? datos.colors : OPCIONES_POR_DEFECTO.colores,
+      detalle: DETALLES_VALIDOS.includes(datos.detail as Detalle) ? (datos.detail as Detalle) : 'medio',
+      suavizado: typeof datos.smooth === 'number' ? datos.smooth : OPCIONES_POR_DEFECTO.suavizado,
+      revelarOriginal: datos.reveal !== false,
+    };
+    const ahora = Date.now();
+    await guardarProyecto({
+      id: nuevoId(),
+      nombre: 'Lámina del prototipo',
+      creado: ahora,
+      actualizado: ahora,
+      imagenFuente: imagen,
+      opciones,
+      rellenas: new Uint8Array(0),
+      orden: new Int32Array(0),
+      miniatura: miniaturaVacia.size ? miniaturaVacia : imagen,
+      versionPipeline: 0,
+      tiempoMs: 0,
+    });
+    localStorage.removeItem(CLAVE_PROTOTIPO);
+    localStorage.removeItem('pxn:filled');
+    return true;
+  } catch (e) {
+    console.warn('No se pudo migrar la lámina del prototipo', e);
+    return false;
+  }
+}

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Convierte cualquier imagen en una lámina para colorear por números, directamente en tu navegador."
+    />
+    <meta name="theme-color" content="#2F5BEA" />
+    <title>Por números</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="#/" aria-label="Por números, ir a mis láminas">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <rect x="1" y="1" width="11" height="11" rx="3" fill="#F2B33D" />
+          <rect x="14" y="1" width="11" height="11" rx="3" fill="#2F5BEA" />
+          <rect x="1" y="14" width="11" height="11" rx="3" fill="#E0533F" />
+          <rect
+            x="14"
+            y="14"
+            width="11"
+            height="11"
+            rx="3"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+          />
+          <text
+            x="19.5"
+            y="22.5"
+            font-size="8"
+            font-weight="700"
+            text-anchor="middle"
+            fill="currentColor"
+            font-family="system-ui"
+          >
+            4
+          </text>
+        </svg>
+        <span>Por números</span>
+      </a>
+      <div class="bar-actions" id="accionesJuego" hidden>
+        <span class="progress" id="progreso" aria-live="polite">0 %</span>
+        <button class="ghost" id="btnResultado" aria-pressed="false">Ver resultado</button>
+        <button class="ghost" id="btnDescargar">Descargar</button>
+      </div>
+      <div class="bar-actions" id="accionesGaleria">
+        <button class="ghost" id="btnNueva">Nueva lámina</button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="galeria" id="galeria" aria-labelledby="tituloGaleria">
+        <div class="galeria-cabecera">
+          <h1 id="tituloGaleria">Mis láminas</h1>
+          <p class="lede">Todo se guarda en este navegador. Nada se sube a ningún servidor.</p>
+        </div>
+        <ul class="tarjetas" id="listaLaminas"></ul>
+        <div class="vacio" id="galeriaVacia" hidden>
+          <p>
+            Todavía no tienes láminas. Elige una foto o un dibujo y conviértelo en una lámina para colorear
+            por números.
+          </p>
+          <button class="primary" id="btnPrimera">Crear mi primera lámina</button>
+        </div>
+      </section>
+
+      <section class="setup" id="ajustes" hidden>
+        <div class="setup-card">
+          <a class="volver" href="#/">← Mis láminas</a>
+          <h1>Convierte una imagen en una lámina para colorear por números</h1>
+          <p class="lede">
+            Elige una foto o un dibujo tuyo. La herramienta reduce los colores, separa la imagen en zonas, las
+            numera y te deja colorearlas tocando cada una.
+          </p>
+
+          <label class="drop" id="drop">
+            <input type="file" id="archivo" accept="image/*" />
+            <img id="miniaturaFuente" alt="Imagen elegida" hidden />
+            <span id="textoDrop">Toca para elegir una imagen o arrástrala aquí</span>
+          </label>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="colores">Colores</label><output id="coloresOut" for="colores">24</output>
+            </div>
+            <input type="range" id="colores" min="6" max="48" step="1" value="24" />
+          </div>
+
+          <fieldset class="seg">
+            <legend>Detalle</legend>
+            <div class="seg-row">
+              <label><input type="radio" name="detalle" value="bajo" />Bajo</label>
+              <label><input type="radio" name="detalle" value="medio" checked />Medio</label>
+              <label><input type="radio" name="detalle" value="alto" />Alto</label>
+              <label><input type="radio" name="detalle" value="maximo" />Máximo</label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <div class="field-head">
+              <label for="suavizado">Suavizado</label><output id="suavizadoOut" for="suavizado">1</output>
+            </div>
+            <input type="range" id="suavizado" min="0" max="3" step="0.5" value="1" />
+          </div>
+
+          <label class="check"
+            ><input type="checkbox" id="revelar" checked /><span
+              ><strong>Pintar con la imagen original</strong><br />Al tocar una zona aparece la imagen real en
+              lugar del color plano, así al terminar queda idéntica a la original.</span
+            ></label
+          >
+          <p class="hint">
+            Más colores y más detalle dan una lámina más fiel, pero con zonas más pequeñas. Más suavizado
+            junta las zonas y simplifica el dibujo.
+          </p>
+          <button class="primary" id="btnGenerar" disabled>Generar lámina</button>
+        </div>
+      </section>
+
+      <section class="work" id="juego" hidden>
+        <div
+          class="viewport"
+          id="viewport"
+          tabindex="0"
+          aria-label="Lámina. Toca una zona para pintarla; mantén pulsado y arrastra para pintar varias."
+        >
+          <canvas id="tablero"></canvas>
+        </div>
+        <canvas class="capa-numeros" id="capaNumeros" aria-hidden="true"></canvas>
+        <div class="zoom">
+          <button id="zMas" aria-label="Acercar" title="Acercar (+)">+</button>
+          <button id="zMenos" aria-label="Alejar" title="Alejar (−)">−</button>
+          <button id="zAjustar" aria-label="Ver lámina completa" title="Ver lámina completa (0)">
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4" />
+            </svg>
+          </button>
+          <button id="zLupa" aria-label="Buscar una zona del color elegido" title="Buscar una zona pendiente">
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <circle cx="8.5" cy="8.5" r="5.5" />
+              <path d="M13 13l4.5 4.5" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <div class="busy" id="ocupado" hidden>
+        <div class="spinner"></div>
+        <p id="textoOcupado">Procesando…</p>
+      </div>
+      <div class="toast" id="aviso" role="status"></div>
+    </main>
+
+    <nav class="tray" id="bandeja" aria-label="Colores" hidden></nav>
+
+    <dialog class="hoja" id="dlgDescargas" aria-labelledby="tituloDescargas">
+      <form method="dialog">
+        <h2 id="tituloDescargas">Descargar</h2>
+        <button class="opcion" value="svg">
+          <strong>Lámina vectorial (SVG)</strong
+          ><span>Nítida a cualquier tamaño; se puede colorear en un editor.</span>
+        </button>
+        <button class="opcion" value="lamina">
+          <strong>Lámina para imprimir (PNG)</strong><span>Con números y leyenda de colores.</span>
+        </button>
+        <button class="opcion" value="resultado">
+          <strong>Imagen terminada (PNG)</strong><span>Cómo queda la lámina completa.</span>
+        </button>
+        <button class="ghost" value="">Cancelar</button>
+      </form>
+    </dialog>
+
+    <dialog class="hoja fin" id="dlgFin" aria-labelledby="tituloFin">
+      <form method="dialog">
+        <h2 id="tituloFin">¡Lámina completa!</h2>
+        <p id="resumenFin"></p>
+        <button class="primary" value="repetir" id="btnRepetir">Ver cómo la pintaste</button>
+        <button class="ghost" value="descargar">Descargar imagen</button>
+        <button class="ghost" value="galeria">Volver a mis láminas</button>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

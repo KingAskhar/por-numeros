@@ -1,0 +1,83 @@
+# Por números
+
+Convierte cualquier imagen en una lámina para colorear por números, al estilo de las apps tipo Happy Color, directamente en el navegador. La app reduce los colores, separa la imagen en zonas, las numera y te deja colorearlas tocando cada una. Con **«Pintar con la imagen original»** activado, cada zona pintada revela la foto real, así que al terminar la lámina queda idéntica a la original.
+
+Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servidor y las imágenes nunca salen del dispositivo.
+
+## Funciones
+
+- Galería **«Mis láminas»** con miniatura, porcentaje y tiempo de cada lámina (guardadas en IndexedDB).
+- Ajustes: colores (6–48), detalle (bajo a máximo), suavizado y modo «pintar con la imagen original».
+- Procesamiento en un **Web Worker**: la interfaz no se congela.
+- **Contornos vectoriales** suaves compartidos entre zonas vecinas (sin huecos ni costuras).
+- Números nítidos a cualquier zoom; los que serían ilegibles se ocultan hasta acercar.
+- Tocar para pintar, **mantener pulsado y arrastrar para pintar varias zonas** seguidas.
+- Lupa: lleva a la siguiente zona pendiente del color elegido y la marca con un anillo.
+- Los colores terminados salen de la bandeja; al completar uno se elige el siguiente.
+- Al terminar: resumen, **repetición animada** de cómo la pintaste y descarga.
+- Exportación: **lámina SVG vectorial**, lámina PNG para imprimir con leyenda, e imagen terminada en PNG.
+- Teclado: `+` `-` zoom, `0` ajustar, flechas para desplazar, `[` `]` para cambiar de color.
+- Tema claro y oscuro, respeta `prefers-reduced-motion`.
+
+## Empezar
+
+Necesitas [Node.js](https://nodejs.org/) 20 o superior y Git.
+
+```bash
+git clone https://github.com/<tu-usuario>/por-numeros.git
+cd por-numeros
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## Comandos
+
+```bash
+npm run dev        # servidor de desarrollo
+npm run build      # compilación de producción en dist/
+npm run preview    # sirve dist/ localmente
+npm run test       # pruebas unitarias (Vitest)
+npm run test:e2e   # prueba de humo end-to-end (Playwright)
+npm run lint       # ESLint
+npm run typecheck  # tsc --noEmit
+npm run format     # Prettier
+```
+
+La primera vez que corras `npm run test:e2e` en una máquina nueva, instala el navegador de Playwright con `npx playwright install chromium`.
+
+## Continuar el trabajo en otra computadora
+
+```bash
+# la primera vez
+git clone https://github.com/<tu-usuario>/por-numeros.git
+cd por-numeros
+npm install
+
+# cada vez que retomes
+git pull
+npm install        # por si cambiaron dependencias
+# … trabajar …
+git add -A
+git commit -m "Describe el cambio en imperativo"
+git push
+```
+
+Las láminas que pintas se guardan en el navegador de cada equipo (IndexedDB), no en el repositorio.
+
+## Estructura
+
+```
+src/
+  core/      lógica pura del pipeline (color, k-means, filtros, zonas, distancia, etiquetas, contornos)
+  worker/    Web Worker que ejecuta el pipeline y cliente para llamarlo
+  render/    tablero en canvas, zoom y gestos, capa de números, exportación PNG/SVG
+  ui/        galería, ajustes, bandeja de colores, juego, celebración
+  storage/   IndexedDB (esquema y CRUD de proyectos)
+tests/
+  core/      pruebas de algoritmos con imágenes sintéticas
+  e2e/       prueba de humo con Playwright
+prototipo/   el prototipo original en un solo HTML (referencia de comportamiento)
+docs/        notas de diseño
+```
+
+Las convenciones del proyecto y el detalle del pipeline están en [CLAUDE.md](CLAUDE.md). Las ideas tomadas de Happy Color están en [docs/happy-color.md](docs/happy-color.md).

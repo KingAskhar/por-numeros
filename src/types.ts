@@ -1,0 +1,99 @@
+export type Detalle = 'bajo' | 'medio' | 'alto' | 'maximo';
+
+export type RGB = [number, number, number];
+
+export interface Opciones {
+  /** 6–48, por defecto 24 */
+  colores: number;
+  detalle: Detalle;
+  /** 0–3, paso 0.5 */
+  suavizado: number;
+  /** por defecto true */
+  revelarOriginal: boolean;
+}
+
+export const OPCIONES_POR_DEFECTO: Opciones = {
+  colores: 24,
+  detalle: 'medio',
+  suavizado: 1,
+  revelarOriginal: true,
+};
+
+/**
+ * Contornos vectoriales compartidos entre zonas vecinas.
+ * Cada cadena separa exactamente dos zonas (o una zona y el exterior, -1),
+ * así que dos zonas vecinas usan la misma geometría y no quedan huecos.
+ */
+export interface Contornos {
+  /** x0, y0, x1, y1, … de todas las cadenas, en píxeles de trabajo */
+  puntos: Float32Array;
+  /** cadena i: pares de puntos desde inicioCadena[i] hasta inicioCadena[i+1] */
+  inicioCadena: Int32Array;
+  zonaA: Int32Array;
+  zonaB: Int32Array;
+  /** minX, minY, maxX, maxY por cadena */
+  bboxCadena: Float32Array;
+  /**
+   * Anillos de cada zona como referencias a cadenas: ±(índice + 1), negativo si va invertida,
+   * y 0 como separador entre anillos. Zona z: desde inicioZona[z] hasta inicioZona[z+1].
+   */
+  refsZona: Int32Array;
+  inicioZona: Int32Array;
+}
+
+export interface Etiquetas {
+  x: Int32Array;
+  y: Int32Array;
+  radio: Float32Array;
+}
+
+export interface Lamina {
+  /** W, resolución de trabajo */
+  ancho: number;
+  /** H */
+  alto: number;
+  /** K, píxeles de pantalla por píxel de trabajo */
+  escala: number;
+  /** ordenada de oscuro a claro; número = índice + 1 */
+  paleta: RGB[];
+  /** W*H, id de zona por píxel */
+  zonaDePixel: Int32Array;
+  /** id de zona → índice de paleta */
+  colorDeZona: Int32Array;
+  etiquetas: Etiquetas;
+  /** minX, minY, maxX, maxY (inclusive) por zona, en píxeles de trabajo */
+  bbox: Int32Array;
+  /** zonas por color */
+  totalPorColor: Int32Array;
+  /** área en píxeles por zona */
+  areaDeZona: Int32Array;
+  contornos: Contornos;
+  versionPipeline: number;
+}
+
+export interface Proyecto {
+  id: string;
+  nombre: string;
+  creado: number;
+  actualizado: number;
+  /** JPEG, lado mayor ≤ 1920 px */
+  imagenFuente: Blob;
+  opciones: Opciones;
+  /** 1 si la zona está pintada */
+  rellenas: Uint8Array;
+  /** ids de zona en el orden en que se pintaron (para la repetición final) */
+  orden: Int32Array;
+  miniatura: Blob;
+  versionPipeline: number;
+  /** milisegundos coloreando */
+  tiempoMs: number;
+}
+
+export type Etapa = 'preparando' | 'agrupando' | 'separando' | 'numerando' | 'trazando';
+
+export type MensajeAlWorker = { tipo: 'procesar'; id: number; imagen: Blob; opciones: Opciones };
+
+export type MensajeDelWorker =
+  | { tipo: 'progreso'; id: number; etapa: Etapa }
+  | { tipo: 'listo'; id: number; lamina: Lamina }
+  | { tipo: 'error'; id: number; mensaje: string };

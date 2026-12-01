@@ -1,0 +1,207 @@
+# Por números
+
+Aplicación web para convertir cualquier imagen en una lámina de colorear por números (estilo Happy Color). El usuario carga una imagen, la app reduce los colores, separa la imagen en zonas, las numera y permite colorearlas tocando cada zona. En el modo "pintar con la imagen original", al rellenar una zona se revela la imagen real, así que el resultado final queda idéntico a la original.
+
+Proyecto personal y de portafolio, sin uso comercial. Funciona 100 % en el navegador, sin backend.
+
+## Punto de partida
+
+El prototipo funcional está en `prototipo/por-numeros.html`: un solo archivo con HTML, CSS y JS. Es la referencia de comportamiento. Antes de cambiar un algoritmo, revisa cómo lo resuelve el prototipo, y no elimines funciones que ya existen ahí sin pedir confirmación.
+
+## Stack
+
+- Vite 5 + TypeScript 5 en modo `strict`
+- Sin framework de UI: DOM nativo con módulos pequeños. Si la UI crece mucho, se evaluará Preact, pero no se agrega sin preguntar.
+- Web Worker para todo el procesamiento de imagen
+- IndexedDB (con la librería `idb`) para guardar láminas y progreso
+- Vitest para pruebas unitarias, Playwright para una prueba de humo end-to-end
+- ESLint + Prettier
+
+## Comandos
+
+```bash
+npm install
+npm run dev        # servidor de desarrollo en http://localhost:5173
+npm run build      # compilación de producción en dist/
+npm run preview    # sirve dist/ localmente
+npm run test       # Vitest
+npm run test:e2e   # Playwright
+npm run lint
+npm run typecheck  # tsc --noEmit
+```
+
+Antes de dar una tarea por terminada, deben pasar `npm run typecheck`, `npm run lint` y `npm run test`.
+
+## Estructura
+
+```
+src/
+  main.ts                 # arranque, enrutado simple entre pantallas
+  core/                   # lógica pura, sin DOM; se ejecuta en el worker
+    color.ts              # sRGB ↔ lineal ↔ CIELAB, tablas precalculadas
+    quantize.ts           # k-means++ en espacio Lab, RNG con semilla
+    filters.ts            # filtro de mayoría, suavizado con preservación de bordes
+    regions.ts            # componentes conexas, fusión de zonas pequeñas y delgadas
+    distance.ts           # transformada de distancia (chamfer 3-4 o euclidiana exacta)
+    labels.ts             # posición y tamaño del número de cada zona
+    contours.ts           # trazado de contornos vectoriales (fase 2)
+    pipeline.ts           # orquesta todo: imagen → Lámina
+    rng.ts                # mulberry32
+  worker/
+    process.worker.ts     # recibe ImageData + opciones, devuelve Lámina (transferables)
+  render/
+    board.ts              # dibuja la lámina en canvas
+    viewport.ts           # zoom, desplazamiento, pellizco, rueda
+    export.ts             # PNG de lámina, PNG del resultado, SVG (fase 2)
+  ui/
+    setup.ts              # pantalla de carga y ajustes
+    palette.ts            # bandeja de colores con progreso
+    toolbar.ts
+    toast.ts
+  storage/
+    db.ts                 # esquema IndexedDB y migraciones
+    projects.ts           # CRUD de láminas y progreso
+  types.ts                # tipos compartidos
+  styles/
+    tokens.css            # colores, tipografía, espaciado (claro y oscuro)
+    app.css
+tests/
+  core/                   # pruebas de algoritmos con imágenes sintéticas
+  e2e/
+prototipo/
+  por-numeros.html
+```
+
+Regla de dependencias: `core/` no importa nada de `render/`, `ui/` ni `storage/`. `ui/` puede usar todo lo demás. El worker solo importa de `core/`.
+
+## Modelo de datos
+
+```ts
+interface Opciones {
+  colores: number; // 6–48, por defecto 24
+  detalle: 'bajo' | 'medio' | 'alto' | 'maximo';
+  suavizado: number; // 0–3, paso 0.5
+  revelarOriginal: boolean; // por defecto true
+}
+
+interface Lamina {
+  ancho: number; // W, resolución de trabajo
+  alto: number; // H
+  escala: number; // K, píxeles de pantalla por píxel de trabajo
+  paleta: [number, number, number][]; // ordenada de oscuro a claro; número = índice + 1
+  zonaDePixel: Int32Array; // W*H, id de zona por píxel
+  colorDeZona: Int32Array; // id de zona → índice de paleta
+  etiquetas: { x: Int32Array; y: Int32Array; radio: Float32Array };
+  totalPorColor: Int32Array;
+}
+
+interface Proyecto {
+  id: string;
+  creado: number;
+  actualizado: number;
+  imagenFuente: Blob; // JPEG, lado mayor ≤ 1920 px
+  opciones: Opciones;
+  rellenas: Uint8Array; // 1 si la zona está pintada
+  miniatura: Blob;
+}
+```
+
+La `Lamina` no se guarda: se regenera desde `imagenFuente` + `opciones`. Por eso el pipeline debe ser determinista (RNG con semilla fija `20261201`, mismo orden de operaciones). Si cambias el algoritmo, sube `VERSION_PIPELINE` en `pipeline.ts` y guarda esa versión en el proyecto; si no coincide al abrir, se avisa que el progreso puede no coincidir.
+
+## Pipeline de procesamiento
+
+Detalle → resolución de trabajo y área mínima de zona:
+
+| Detalle | Lado mayor (px) | Área mínima (px) |
+| ------- | --------------- | ---------------- |
+| bajo    | 320             | 40               |
+| medio   | 480             | 30               |
+| alto    | 640             | 24               |
+| maximo  | 800             | 18               |
+
+Pasos, en este orden:
+
+1. Escalar la imagen al lado mayor indicado sobre fondo blanco.
+2. Suavizado. En el prototipo es un desenfoque gaussiano; en la migración reemplazarlo por un filtro bilateral o Kuwahara, que preservan bordes.
+3. Convertir a CIELAB.
+4. k-means++ sobre una muestra de hasta 16 000 píxeles, máximo 24 iteraciones; asignar todos los píxeles al centro más cercano.
+5. Dos pasadas de filtro de mayoría 3×3 (cambia el píxel si un color tiene ≥ 5 de 9).
+6. Fusión de zonas pequeñas: componentes conexas con vecindad 4; cada zona con área menor al mínimo toma el color del vecino más grande con el que comparte más borde. Repetir hasta 12 veces o hasta que no haya cambios.
+7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo. Hasta 4 pasadas. Luego repetir el paso 6.
+8. Componentes finales, transformada de distancia, y la etiqueta de cada zona en su punto más interior (polo de inaccesibilidad aproximado).
+9. Paleta: color promedio RGB de cada grupo, ordenada por luminancia, eliminando colores sin píxeles.
+
+Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarlos.
+
+## Renderizado
+
+- La lámina se dibuja en un canvas de `W*K × H*K`, con `K = clamp(floor(1920 / max(W, H)), 2, 4)`.
+- Zona sin pintar: blanco. Zona sin pintar del color seleccionado: gris `#CED5E1`. Zona pintada: color de paleta o, con `revelarOriginal`, los píxeles de la imagen original escalada a `W*K × H*K`.
+- Contornos: `#969FAF`, 1 px, sin línea entre dos zonas pintadas.
+- Números: `#454D5E`, tamaño `radio * K * (1.25 si un dígito, 0.95 si dos)`, limitado entre `0.9K` y `6K`.
+- Redibujar solo lo necesario: al pintar una zona, repintar su caja delimitadora (guardar `bbox` por zona en `labels.ts`) en lugar de todo el canvas.
+- En la fase 2, los números se dibujan en una capa aparte que se re-renderiza según el zoom, para que siempre se vean nítidos.
+
+## Interacción
+
+- Toque o clic sin arrastre (< 6 px de movimiento): intenta pintar la zona.
+- Arrastre con un dedo o el ratón: desplaza. Pellizco o rueda: zoom alrededor del punto. Zoom entre `0.7 × ajuste` y `max(3, 4 × ajuste)`.
+- Color equivocado: aviso "Esa zona es el número N", sin pintar.
+- Al completar un color, se selecciona automáticamente el siguiente incompleto.
+- Lupa: centra y acerca la siguiente zona pendiente del color seleccionado, de mayor a menor.
+- Teclado: `+` y `-` para zoom, `0` para ajustar, flechas para desplazar, `[` y `]` para cambiar de color.
+
+## Convenciones de código
+
+- TypeScript `strict`, sin `any`. Arreglos tipados (`Int32Array`, `Float32Array`, `Uint32Array`) en todo el núcleo.
+- Funciones del núcleo puras: reciben datos y devuelven datos, sin efectos secundarios ni acceso al DOM.
+- Bucles calientes con índices planos (`p = y * W + x`), sin crear objetos ni arreglos dentro del bucle.
+- Nombres de dominio en español (`lamina`, `zona`, `paleta`); nombres técnicos genéricos pueden ir en inglés (`worker`, `bbox`, `canvas`).
+- Textos de la interfaz en español neutro, en minúscula inicial salvo nombres propios, con verbos claros ("Generar lámina", "Descargar imagen").
+- Un módulo por responsabilidad; si un archivo pasa de ~300 líneas, dividirlo.
+- Commits en español, en imperativo: "Agrega exportación SVG", "Corrige fusión de zonas en bordes".
+
+## Rendimiento
+
+- Objetivo: una imagen de 1920 px con detalle "máximo" y 48 colores procesada en menos de 3 s en un portátil medio, sin congelar la interfaz.
+- El worker envía mensajes de progreso por etapa (`preparando`, `agrupando`, `separando`, `numerando`) para la barra de estado.
+- Medir con `performance.now()` por etapa en desarrollo y mostrarlo en consola.
+
+## Pruebas
+
+- `tests/core/`: imágenes sintéticas generadas en el test (franjas, degradados, círculos). Verificar que no queden zonas menores al área mínima, que el pipeline sea determinista (misma entrada → mismo `zonaDePixel`) y que todas las etiquetas caigan dentro de su zona.
+- `tests/e2e/`: cargar una imagen de prueba, generar, pintar una zona correcta y una incorrecta, recargar y comprobar que el progreso se conserva.
+- Las imágenes de prueba deben ser generadas o propias, nunca material con derechos de terceros.
+
+## Hoja de ruta
+
+Estado al 1 de diciembre de 2026: fase 1 completa; de la fase 2 faltan el PDF tamaño carta; de la fase 3, la animación final ya existe (repetición del coloreado) y el tiempo invertido se guarda por lámina. Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
+
+Fase 1, migración (hecha):
+
+1. ✅ Crear el proyecto Vite + TS con la estructura de arriba y la configuración de ESLint, Prettier y Vitest.
+2. ✅ Portar el núcleo del prototipo a `core/` con pruebas.
+3. ✅ Mover el procesamiento al worker.
+4. ✅ Portar el renderizado, el viewport y la UI.
+5. ✅ Reemplazar `localStorage` por IndexedDB, con soporte para varias láminas y una galería de inicio.
+6. ✅ Repintado parcial por caja delimitadora.
+
+Fase 2, calidad:
+
+1. ✅ Suavizado con preservación de bordes (filtro bilateral).
+2. ✅ Contornos vectoriales: trazado de bordes entre zonas, simplificación (Douglas-Peucker) y suavizado (Chaikin), compartiendo bordes entre zonas vecinas para que no queden huecos.
+3. ✅ Exportación SVG de la lámina. ⏳ Lámina imprimible en PDF tamaño carta.
+4. ✅ Capa de números nítida según el zoom.
+
+Fase 3, extras:
+
+1. PWA instalable y funcionamiento sin conexión.
+2. ✅ Animación al completar la lámina (respetando `prefers-reduced-motion`).
+3. ⏳ Estadísticas: tiempo invertido (✅ por lámina), zonas pintadas por sesión.
+
+## Cómo trabajar en este repo
+
+- Antes de un cambio grande, propón un plan corto y espera confirmación.
+- Trabaja en pasos pequeños que compilen y pasen las pruebas.
+- Si un cambio afecta el determinismo del pipeline, dilo explícitamente.
+- No agregues dependencias nuevas sin explicar por qué y qué alternativa nativa se descartó.
