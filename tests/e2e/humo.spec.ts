@@ -60,8 +60,6 @@ test('generar, pintar bien y mal, recargar y conservar el progreso', async ({ pa
   await expect(page.locator('#juego')).toBeVisible();
   await expect(page.locator('#ocupado')).toBeHidden({ timeout: 20_000 });
   await expect(page.locator('#progreso')).toHaveText(/^0 %/);
-  // Por bloques, la vista se acerca sola al primer bloque: se espera a que termine.
-  await page.waitForTimeout(1500);
 
   // La paleta va de oscuro a claro: el color 1 (elegido al empezar) es la franja azul, a la derecha.
   // Zona incorrecta (franja roja) → aviso con su número y sin pintar.
@@ -81,7 +79,7 @@ test('generar, pintar bien y mal, recargar y conservar el progreso', async ({ pa
   await page.waitForTimeout(1200);
   await page.reload();
   await expect(page.locator('#ocupado')).toBeHidden({ timeout: 20_000 });
-  // Se conserva el porcentaje (el bloque mostrado depende del color que se elige al abrir).
+  // Se conserva el porcentaje.
   const porcentaje = (progreso ?? '').split(' ')[0];
   await expect(page.locator('#progreso')).toHaveText(new RegExp(`^${porcentaje} %`));
 });

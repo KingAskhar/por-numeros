@@ -48,8 +48,8 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     fraccionMinima: 0.004,
     suavizado: 2,
     areaMax: 4000,
-    bloques: 4,
-    numerosPorBloque: 10,
+    bloques: 9,
+    numerosPorBloque: 8,
   },
   media: {
     lado: 640,
@@ -58,8 +58,8 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     fraccionMinima: 0.0015,
     suavizado: 1.5,
     areaMax: 2600,
-    bloques: 6,
-    numerosPorBloque: 16,
+    bloques: 12,
+    numerosPorBloque: 10,
   },
   dificil: {
     lado: 800,
@@ -68,8 +68,8 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     fraccionMinima: 0.0006,
     suavizado: 1,
     areaMax: 1700,
-    bloques: 7,
-    numerosPorBloque: 24,
+    bloques: 16,
+    numerosPorBloque: 12,
   },
   experto: {
     lado: 960,
@@ -78,8 +78,8 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     fraccionMinima: 0.0002,
     suavizado: 0.5,
     areaMax: 1100,
-    bloques: 8,
-    numerosPorBloque: 32,
+    bloques: 20,
+    numerosPorBloque: 14,
   },
 };
 

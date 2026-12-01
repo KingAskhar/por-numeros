@@ -115,10 +115,10 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
             onChange={(e) => setPorBloques(e.currentTarget.checked)}
           />
           <span>
-            <strong>Pintar por bloques</strong>
+            <strong>Números agrupados</strong>
             <br />
-            Los números van por partes de la imagen (por ejemplo, primero la cara y luego el cuerpo), así no
-            tienes que buscar cada color por toda la lámina.
+            Al elegir un número, todas sus zonas quedan juntas en la misma parte de la imagen y el número
+            siguiente está al lado. Así pintas a tu ritmo sin tener que buscar.
           </span>
         </label>
 

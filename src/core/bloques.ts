@@ -15,8 +15,8 @@ export interface Bloques {
  * Agrupa las zonas en bloques que siguen formas reales de la imagen (cara, cuerpo, fondo),
  * para pintar por partes como en Happy Color. Es un k-means sobre posición + color Lab
  * (al estilo SLIC, con pocos centros grandes) en una muestra regular de píxeles; cada zona
- * va al bloque de la mayoría de sus píxeles. Los bloques se ordenan del centro de la imagen
- * hacia afuera, porque el motivo principal suele estar al centro. Determinista.
+ * va al bloque de la mayoría de sus píxeles. Los bloques se ordenan en un recorrido continuo
+ * desde el centro (el motivo principal suele estar ahí). Determinista.
  */
 export function calcularBloques(
   lab: ImagenLab,
@@ -120,16 +120,31 @@ export function calcularBloques(
     }
   }
 
-  // Orden: del bloque más cercano al centro hacia afuera; los vacíos desaparecen.
-  const usados: { k: number; d: number }[] = [];
+  // Orden: un recorrido continuo que empieza en el bloque más cercano al centro y sigue
+  // siempre con el bloque pendiente más próximo; así números seguidos quedan uno al lado
+  // del otro. Los bloques vacíos desaparecen.
+  const centros: { k: number; x: number; y: number }[] = [];
   for (let k = 0; k < K; k++) {
     const a = peso[k * 3];
-    if (!a) continue;
-    const dx = peso[k * 3 + 1] / a / W - 0.5;
-    const dy = peso[k * 3 + 2] / a / H - 0.5;
-    usados.push({ k, d: dx * dx + dy * dy });
+    if (a) centros.push({ k, x: peso[k * 3 + 1] / a / W, y: peso[k * 3 + 2] / a / H });
   }
-  usados.sort((a, b) => a.d - b.d || a.k - b.k);
+  const usados: { k: number }[] = [];
+  let actual = { x: 0.5, y: 0.5 };
+  const pendientes = [...centros];
+  while (pendientes.length) {
+    let mejor = 0;
+    let dmin = Infinity;
+    pendientes.forEach((c, i) => {
+      const d = (c.x - actual.x) ** 2 + (c.y - actual.y) ** 2;
+      if (d < dmin) {
+        dmin = d;
+        mejor = i;
+      }
+    });
+    const [siguiente] = pendientes.splice(mejor, 1);
+    usados.push(siguiente);
+    actual = siguiente;
+  }
   const orden = new Int32Array(K).fill(-1);
   usados.forEach((u, i) => (orden[u.k] = i));
   const bloqueDeZona = new Int32Array(totalZonas);

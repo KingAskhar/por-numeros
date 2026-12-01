@@ -133,7 +133,7 @@ Dificultad → parámetros (`DIFICULTAD` en `pipeline.ts`):
 | dificil    | 800             | 26               | 5             | 0,06 %                      | 1         |
 | experto    | 960             | 18               | 3,5           | 0,02 %                      | 0,5       |
 
-Además, por dificultad: área máxima de zona (4000, 2600, 1700, 1100 px), bloques (4, 6, 7, 8) y tope de números por bloque (10, 16, 24, 32). Con `porBloques` (por defecto), un mismo color en bloques distintos lleva números distintos y la numeración va bloque por bloque, empezando por el bloque más cercano al centro.
+Además, por dificultad: área máxima de zona (4000, 2600, 1700, 1100 px), partes (9, 12, 16, 20) y tope de números por parte (8, 10, 12, 14). Con `porBloques` («números agrupados», por defecto), un mismo color en partes distintas lleva números distintos, así las zonas de cada número quedan juntas; las partes se numeran en un recorrido continuo desde el centro, para que el número siguiente quede al lado. No hay avisos ni movimientos de cámara automáticos: el usuario avanza a su ritmo.
 
 Pasos, en este orden:
 
@@ -221,7 +221,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 2. ✅ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
 3. ⏳ APK con Capacitor, compilado en GitHub Actions; Android Studio solo para probar en el teléfono.
 4. ✅ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
-5. ✅ Pintar por bloques: zonas grandes divididas, numeración por bloque, aviso y encuadre del siguiente bloque.
+5. ✅ Números agrupados: zonas grandes divididas y cada número concentrado en una parte de la imagen (sin avisos ni encuadres automáticos).
 
 ## Cómo trabajar en este repo
 
