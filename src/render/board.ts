@@ -140,6 +140,34 @@ export class Tablero {
     ctx.stroke();
   }
 
+  /**
+   * Dibuja la zona `z` ya pintada, pero solo dentro de un círculo de centro (cx, cy) y radio `radio`
+   * (en píxeles de trabajo). Se usa para la animación de relleno.
+   */
+  revelarCirculo(z: number, cx: number, cy: number, radio: number): void {
+    if (radio <= 0) return;
+    const { escala: K, bbox } = this.lamina;
+    const r = rectDeZona(bbox, z, 1);
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    ctx.clip(this.camino(z), 'evenodd');
+    ctx.beginPath();
+    ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+    ctx.clip();
+    if (this.revelar) {
+      const x0 = Math.max(0, r.x0);
+      const y0 = Math.max(0, r.y0);
+      const w = Math.min(this.lamina.ancho, r.x1) - x0;
+      const h = Math.min(this.lamina.alto, r.y1) - y0;
+      ctx.drawImage(this.base, x0 * K, y0 * K, w * K, h * K, x0, y0, w, h);
+    } else {
+      ctx.fillStyle = this.colores[this.lamina.colorDeZona[z]];
+      ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    }
+    ctx.restore();
+  }
+
   /** Repinta solo la caja delimitadora de las zonas indicadas. */
   dibujarZonas(zonas: number[], estado: EstadoTablero): void {
     let r: Rect | null = null;

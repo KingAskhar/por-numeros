@@ -13,6 +13,7 @@ export function tamanoNumero(l: Lamina, z: number): number {
 
 /** Por debajo de este tamaño en pantalla el número no se lee: se oculta hasta acercar. */
 const TAMANO_MIN_PANTALLA = 6;
+const DURACION_DESVANECER_MS = 300;
 
 /**
  * Dibuja números en `ctx` para las zonas sin pintar. `escala` convierte píxeles de trabajo
@@ -58,6 +59,8 @@ export class CapaNumeros {
   private readonly ctx: CanvasRenderingContext2D;
   private pendiente = 0;
   private resaltada: { z: number; hasta: number } | null = null;
+  /** zonas recién pintadas cuyo número se está desvaneciendo → instante de inicio */
+  private readonly desvaneciendo = new Map<number, number>();
   lamina: Lamina | null = null;
   rellenas: Uint8Array | null = null;
   visible = true;
@@ -79,6 +82,16 @@ export class CapaNumeros {
       this.pendiente = 0;
       this.dibujar();
     });
+  }
+
+  /** El número de la zona se agranda y se desvanece en vez de desaparecer de golpe. */
+  desvanecer(z: number): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.pedir();
+      return;
+    }
+    this.desvaneciendo.set(z, performance.now());
+    this.pedir();
   }
 
   /** Marca una zona con un anillo durante un momento (lupa / pista). */
@@ -111,7 +124,34 @@ export class CapaNumeros {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const escala = l.escala * this.vista.s;
     dibujarNumeros(ctx, l, this.rellenas, escala, this.vista.tx, this.vista.ty, w, h, TAMANO_MIN_PANTALLA);
+    if (this.desvaneciendo.size) this.dibujarDesvanecidos(l, escala);
     if (this.resaltada) this.dibujarAnillo(l, this.resaltada.z, escala);
+  }
+
+  private dibujarDesvanecidos(l: Lamina, escala: number): void {
+    const ahora = performance.now();
+    const ctx = this.ctx;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = COLOR_NUMERO;
+    for (const [z, inicio] of this.desvaneciendo) {
+      const t = (ahora - inicio) / DURACION_DESVANECER_MS;
+      if (t >= 1) {
+        this.desvaneciendo.delete(z);
+        continue;
+      }
+      const fs = tamanoNumero(l, z) * escala * (1 + 0.5 * t);
+      if (fs < TAMANO_MIN_PANTALLA) continue;
+      ctx.globalAlpha = 1 - t;
+      ctx.font = `600 ${fs}px ${FUENTE}`;
+      ctx.fillText(
+        String(l.colorDeZona[z] + 1),
+        this.vista.tx + (l.etiquetas.x[z] + 0.5) * escala,
+        this.vista.ty + (l.etiquetas.y[z] + 0.5) * escala + fs * 0.06,
+      );
+    }
+    ctx.globalAlpha = 1;
+    if (this.desvaneciendo.size) this.pedir();
   }
 
   private dibujarAnillo(l: Lamina, z: number, escala: number): void {

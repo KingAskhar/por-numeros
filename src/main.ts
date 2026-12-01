@@ -102,6 +102,7 @@ async function irALamina(id: string): Promise<void> {
   }
   if (!vigente()) return;
   mostrarPantalla('juego');
+  porId<HTMLCanvasElement>('tablero').width = 0; // no mostrar la lámina anterior mientras carga
   ocupado(true, TEXTO_ETAPA.preparando);
   await cuadro();
   try {

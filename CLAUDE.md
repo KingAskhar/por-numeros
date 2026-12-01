@@ -202,7 +202,7 @@ Fase 3, extras:
 Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 
 1. ✅ Colores automáticos según la imagen (sin tope de 48) y dificultad en lugar de colores y detalle.
-2. ⏳ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
+2. ✅ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
 3. ⏳ APK con Capacitor, compilado en GitHub Actions; Android Studio solo para probar en el teléfono.
 4. ⏳ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
 

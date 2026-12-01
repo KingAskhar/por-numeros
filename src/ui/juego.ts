@@ -1,3 +1,4 @@
+import { AnimadorRelleno } from '../render/animacion';
 import { Tablero, type EstadoTablero } from '../render/board';
 import { descargar, laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
 import { CapaNumeros } from '../render/numeros';
@@ -16,6 +17,8 @@ const MINIATURA_CADA = 15;
 const PAUSA_MAX_MS = 120_000;
 const ZOOM_PASO = 1.5;
 const DESPLAZAMIENTO_TECLA = 60;
+const VIBRACION_ZONA_MS = 8;
+const VIBRACION_COLOR_MS = 30;
 
 export interface DatosJuego {
   proyecto: Proyecto;
@@ -77,6 +80,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     seleccionado,
     modo: vistaResultado ? 'resultado' : 'juego',
   });
+  const animador = new AnimadorRelleno(tablero, estado);
   const porcentaje = (): number => (R ? Math.floor((orden.length / R) * 100) : 0);
 
   function redibujar(): void {
@@ -126,21 +130,24 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     return z;
   }
 
-  function pintar(z: number): void {
+  /** Pinta la zona `z`; el color se expande desde el punto de cliente (cx, cy). */
+  function pintar(z: number, cx: number, cy: number): void {
     const c = lamina.colorDeZona[z];
     rellenas[z] = 1;
     orden.push(z);
     hechos[c]++;
     desdeMiniatura++;
-    tablero.dibujarZonas([z], estado());
-    numeros.pedir();
+    const p = vista.aTablero(cx, cy);
+    animador.iniciar(z, p.x / K, p.y / K);
+    numeros.desvanecer(z);
     mostrarProgreso(porcentaje());
     programarGuardado();
     if (hechos[c] < lamina.totalPorColor[c]) {
+      vibrar(VIBRACION_ZONA_MS);
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       return;
     }
-    vibrar(25);
+    vibrar(VIBRACION_COLOR_MS);
     if (orden.length === R) {
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       terminar();
@@ -157,13 +164,13 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       vibrar(40);
       return;
     }
-    pintar(z);
+    pintar(z, cx, cy);
   }
 
   function arrastrar(cx: number, cy: number): void {
     if (vistaResultado || cancelarRepeticion) return;
     const z = zonaEn(cx, cy);
-    if (z >= 0 && !rellenas[z] && lamina.colorDeZona[z] === seleccionado) pintar(z);
+    if (z >= 0 && !rellenas[z] && lamina.colorDeZona[z] === seleccionado) pintar(z, cx, cy);
   }
 
   function lupa(): void {
@@ -255,6 +262,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       alRepetir: () => {
         if (cerrado) return;
         vista.ajustar();
+        animador.detener();
         cancelarRepeticion = reproducir(tablero, numeros, orden, () => {
           cancelarRepeticion = null;
           redibujar();
@@ -294,6 +302,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     'click',
     () => {
       if (cancelarRepeticion) return;
+      animador.detener();
       vistaResultado = !vistaResultado;
       btnResultado.setAttribute('aria-pressed', String(vistaResultado));
       redibujar();
@@ -368,6 +377,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       cerrado = true;
       const dlgFin = porId<HTMLDialogElement>('dlgFin');
       if (dlgFin.open) dlgFin.close();
+      animador.detener();
       cancelarRepeticion?.();
       ac.abort();
       quitarGestos();

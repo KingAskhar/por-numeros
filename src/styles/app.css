@@ -489,15 +489,71 @@ input[type='range'] {
 }
 
 /* ---------- bandeja de colores ---------- */
+/* Registrar --p permite animar el anillo de progreso (conic-gradient) con una transición. */
+@property --p {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
 .tray {
   flex: none;
   display: flex;
+  align-items: center;
   gap: 10px;
-  overflow-x: auto;
-  padding: 14px 16px;
+  padding: 12px 16px;
   background: var(--surface);
   border-top: 1px solid var(--line);
+}
+.tray-lista {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px;
   scroll-padding-inline: 16px;
+  scrollbar-width: thin;
+}
+/* Muchos colores: dos filas que se desplazan en horizontal. */
+.tray.muchos .tray-lista {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, 46px);
+  grid-auto-columns: 46px;
+  gap: 8px;
+}
+/* Abierta: cuadrícula completa con desplazamiento vertical. */
+.tray.abierta .tray-lista {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-template-columns: repeat(auto-fill, 46px);
+  grid-auto-rows: 46px;
+  max-height: 42vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.tray-expandir {
+  flex: none;
+  align-self: stretch;
+  width: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.tray-expandir svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s;
+}
+.tray.abierta .tray-expandir svg {
+  transform: rotate(180deg);
 }
 .swatch {
   flex: none;
@@ -507,8 +563,15 @@ input[type='range'] {
   border: 0;
   padding: 4px;
   cursor: pointer;
-  background: conic-gradient(var(--accent) var(--p, 0deg), var(--line) 0);
-  transition: transform 0.12s;
+  background: conic-gradient(var(--accent) var(--p), var(--line) 0);
+  transition:
+    transform 0.15s,
+    --p 0.35s ease-out;
+}
+.tray.muchos .swatch {
+  width: 46px;
+  height: 46px;
+  padding: 3px;
 }
 .swatch .dot {
   display: grid;
@@ -523,8 +586,12 @@ input[type='range'] {
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
+.tray.muchos .swatch .dot {
+  font-size: 0.82rem;
+  letter-spacing: -0.02em;
+}
 .swatch[aria-pressed='true'] {
-  transform: translateY(-4px);
+  transform: scale(1.1);
   box-shadow: 0 0 0 2px var(--ink);
 }
 .swatch.done {
@@ -533,6 +600,24 @@ input[type='range'] {
 /* Como en Happy Color: los colores terminados salen de la bandeja (salvo al completar la lámina). */
 .tray:not(.completa) .swatch.done {
   display: none;
+}
+.swatch.saliendo {
+  animation: salir 0.45s ease-in forwards;
+}
+@keyframes salir {
+  30% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swatch,
+  .tray-expandir svg {
+    transition: none;
+  }
 }
 
 /* ---------- hojas de diálogo ---------- */
