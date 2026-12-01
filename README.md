@@ -24,7 +24,7 @@ Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servid
 
 ## Empezar
 
-Necesitas [Node.js](https://nodejs.org/) 20 o superior y Git.
+Necesitas [Node.js](https://nodejs.org/) 24 o superior y Git.
 
 ```bash
 git clone https://github.com/KingAskhar/por-numeros.git
