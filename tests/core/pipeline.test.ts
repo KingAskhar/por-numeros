@@ -7,6 +7,7 @@ import { circulos, degradado, franjas, imagen, ruidosa } from './sinteticas';
 const opc = (o: Partial<Opciones> = {}): Opciones => ({
   dificultad: 'facil',
   revelarOriginal: true,
+  porBloques: true,
   ...o,
 });
 
@@ -51,7 +52,7 @@ describe('pipeline', () => {
   test('franjas de colores puros producen una zona por franja', () => {
     const W = 120;
     const H = 40;
-    const l = procesar(franjas(W, H, 20), W, H, opc({ dificultad: 'experto' }));
+    const l = procesar(franjas(W, H, 20), W, H, opc({ dificultad: 'experto', porBloques: false }));
     expect(l.colorDeZona.length).toBe(6);
     expect(l.paleta.length).toBe(6);
   });
@@ -71,9 +72,8 @@ describe('pipeline', () => {
       const [a, b, c] = base[Math.floor(x / 50)];
       return [a + r, b + r, c + r];
     });
-    const l = procesar(px, W, H, opc({ dificultad: 'experto' }));
-    expect(l.paleta.length).toBe(3);
-    expect(l.colorDeZona.length).toBe(3);
+    const l = procesar(px, W, H, opc({ dificultad: 'experto', porBloques: false }));
+    expect(new Set(l.paleta.map((c) => c.join(','))).size).toBe(3);
   });
 
   test('la cantidad de colores la decide la imagen, sin tope de 48', () => {
@@ -99,6 +99,37 @@ describe('pipeline', () => {
     const experto = procesar(rueda, W, H, opc({ dificultad: 'experto' }));
     expect(experto.paleta.length).toBeGreaterThan(48);
     expect(facil.paleta.length).toBeLessThan(experto.paleta.length);
+  });
+
+  test('divide las zonas grandes en piezas de tamaño parecido', () => {
+    const W = 240;
+    const H = 180;
+    const plano = imagen(W, H, (x) => (x < 200 ? [60, 120, 200] : [230, 60, 50]));
+    const l = procesar(plano, W, H, opc({ dificultad: 'experto' }));
+    const { areaMax, areaMin } = DIFICULTAD.experto;
+    expect(l.colorDeZona.length).toBeGreaterThan(20);
+    verificarInvariantes(l, areaMin);
+    for (let z = 0; z < l.colorDeZona.length; z++) expect(l.areaDeZona[z]).toBeLessThan(areaMax * 2);
+  });
+
+  test('por bloques, los números van bloque por bloque y empiezan por el centro', () => {
+    const W = 240;
+    const H = 180;
+    const px = circulos(W, H);
+    const l = procesar(px, W, H, opc({ dificultad: 'dificil' }));
+    // Los bloques no decrecen al avanzar en la numeración.
+    for (let c = 1; c < l.bloqueDeColor.length; c++) {
+      expect(l.bloqueDeColor[c]).toBeGreaterThanOrEqual(l.bloqueDeColor[c - 1]);
+    }
+    expect(l.bloqueDeColor[l.bloqueDeColor.length - 1]).toBeGreaterThan(0);
+    // Ningún bloque supera el tope de números.
+    const porBloque = new Map<number, number>();
+    for (const b of l.bloqueDeColor) porBloque.set(b, (porBloque.get(b) ?? 0) + 1);
+    for (const n of porBloque.values()) expect(n).toBeLessThanOrEqual(DIFICULTAD.dificil.numerosPorBloque);
+    // Sin bloques, todo queda en el bloque 0 y hay menos números.
+    const clasica = procesar(px, W, H, opc({ dificultad: 'dificil', porBloques: false }));
+    expect(Array.from(clasica.bloqueDeColor).every((b) => b === 0)).toBe(true);
+    expect(clasica.paleta.length).toBeLessThanOrEqual(l.paleta.length);
   });
 
   test('reporta las etapas en orden', () => {

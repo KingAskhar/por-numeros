@@ -1,8 +1,12 @@
 import { clamp } from '../core/pipeline';
+import { movimientoReducido } from './movimiento';
 
 const UMBRAL_ARRASTRE = 6;
 const ESPERA_PINTAR_MS = 380;
 const MARGEN_AJUSTE = 32;
+const DURACION_TRANSICION_MS = 450;
+
+const suave = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export interface AccionesGesto {
   /** toque o clic sin arrastre, en coordenadas de cliente */
@@ -41,12 +45,45 @@ export class Viewport {
     this.objetivo.style.height = `${altoPx}px`;
   }
 
+  private animacion = 0;
+
+  /** Corta una transición en curso (cualquier gesto de la persona tiene prioridad). */
+  private cancelarTransicion(): void {
+    if (this.animacion) cancelAnimationFrame(this.animacion);
+    this.animacion = 0;
+  }
+
+  /** Lleva la vista a (s, tx, ty) con una transición suave, o de golpe con movimiento reducido. */
+  private irA(s: number, tx: number, ty: number): void {
+    this.cancelarTransicion();
+    if (movimientoReducido()) {
+      this.s = s;
+      this.tx = tx;
+      this.ty = ty;
+      this.aplicar();
+      return;
+    }
+    const desde = { s: this.s, tx: this.tx, ty: this.ty };
+    const inicio = performance.now();
+    const paso = (ahora: number): void => {
+      const t = Math.min(1, (ahora - inicio) / DURACION_TRANSICION_MS);
+      const e = suave(t);
+      this.s = desde.s + (s - desde.s) * e;
+      this.tx = desde.tx + (tx - desde.tx) * e;
+      this.ty = desde.ty + (ty - desde.ty) * e;
+      this.aplicar();
+      this.animacion = t < 1 ? requestAnimationFrame(paso) : 0;
+    };
+    this.animacion = requestAnimationFrame(paso);
+  }
+
   private aplicar(): void {
     this.objetivo.style.transform = `translate(${this.tx}px,${this.ty}px) scale(${this.s})`;
     this.alCambiar();
   }
 
   ajustar(): void {
+    this.cancelarTransicion();
     const r = this.contenedor.getBoundingClientRect();
     const s = Math.min((r.width - MARGEN_AJUSTE) / this.anchoPx, (r.height - MARGEN_AJUSTE) / this.altoPx);
     this.ajuste = s;
@@ -58,6 +95,7 @@ export class Viewport {
   }
 
   zoomEn(cx: number, cy: number, escala: number): void {
+    this.cancelarTransicion();
     const ns = clamp(escala, this.ajuste * 0.7, this.max);
     const r = this.contenedor.getBoundingClientRect();
     const x = cx - r.left;
@@ -76,6 +114,7 @@ export class Viewport {
   }
 
   desplazar(dx: number, dy: number): void {
+    this.cancelarTransicion();
     this.tx += dx;
     this.ty += dy;
     this.aplicar();
@@ -84,10 +123,18 @@ export class Viewport {
   /** Centra un punto del tablero (en px de canvas) con la escala dada. */
   centrarEn(bx: number, by: number, escala: number): void {
     const r = this.contenedor.getBoundingClientRect();
-    this.s = clamp(escala, this.ajuste, this.max);
-    this.tx = r.width / 2 - bx * this.s;
-    this.ty = r.height / 2 - by * this.s;
-    this.aplicar();
+    const s = clamp(escala, this.ajuste, this.max);
+    this.irA(s, r.width / 2 - bx * s, r.height / 2 - by * s);
+  }
+
+  /** Muestra el rectángulo (px de canvas) lo más grande posible, con margen, en una transición. */
+  encuadrar(x0: number, y0: number, x1: number, y1: number): void {
+    const r = this.contenedor.getBoundingClientRect();
+    const escala = Math.min(
+      (r.width - MARGEN_AJUSTE * 2) / Math.max(1, x1 - x0),
+      (r.height - MARGEN_AJUSTE * 2) / Math.max(1, y1 - y0),
+    );
+    this.centrarEn((x0 + x1) / 2, (y0 + y1) / 2, escala);
   }
 
   /** Coordenadas de cliente → px de canvas. */
@@ -108,6 +155,7 @@ export class Viewport {
     const cancelarEspera = (): void => window.clearTimeout(temporizador);
 
     const abajo = (e: PointerEvent): void => {
+      this.cancelarTransicion();
       try {
         el.setPointerCapture(e.pointerId);
       } catch {

@@ -41,6 +41,9 @@ src/
     color.ts              # sRGB ↔ lineal ↔ CIELAB, tablas precalculadas
     quantize.ts           # k-means++ en espacio Lab, RNG con semilla
     autocolor.ts          # colores automáticos: fusión por ΔE2000
+    dividir.ts            # corta zonas grandes en piezas (Voronoi con semillas en rejilla)
+    bloques.ts            # agrupa zonas en bloques (k-means posición + color, estilo SLIC)
+    numeracion.ts         # números por bloque, con tope de números por bloque
     filters.ts            # filtro de mayoría, suavizado con preservación de bordes
     regions.ts            # componentes conexas, fusión de zonas pequeñas y delgadas
     distance.ts           # transformada de distancia (chamfer 3-4 o euclidiana exacta)
@@ -130,6 +133,8 @@ Dificultad → parámetros (`DIFICULTAD` en `pipeline.ts`):
 | dificil    | 800             | 26               | 5             | 0,06 %                      | 1         |
 | experto    | 960             | 18               | 3,5           | 0,02 %                      | 0,5       |
 
+Además, por dificultad: área máxima de zona (4000, 2600, 1700, 1100 px), bloques (4, 6, 7, 8) y tope de números por bloque (10, 16, 24, 32). Con `porBloques` (por defecto), un mismo color en bloques distintos lleva números distintos y la numeración va bloque por bloque, empezando por el bloque más cercano al centro.
+
 Pasos, en este orden:
 
 1. Escalar la imagen al lado mayor indicado sobre fondo blanco.
@@ -216,6 +221,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 2. ✅ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
 3. ⏳ APK con Capacitor, compilado en GitHub Actions; Android Studio solo para probar en el teléfono.
 4. ✅ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
+5. ✅ Pintar por bloques: zonas grandes divididas, numeración por bloque, aviso y encuadre del siguiente bloque.
 
 ## Cómo trabajar en este repo
 

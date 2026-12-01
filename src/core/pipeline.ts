@@ -1,12 +1,15 @@
 import type { Dificultad, Etapa, Lamina, Opciones, RGB } from '../types';
 import { coloresAutomaticos } from './autocolor';
+import { calcularBloques } from './bloques';
 import { luminancia, rgbaALab } from './color';
 import { trazarContornos } from './contours';
+import { dividirZonasGrandes } from './dividir';
 import { transformadaDistancia } from './distance';
 import { bilateral, mayoria } from './filters';
 import { calcularEtiquetas } from './labels';
 import { asignar } from './quantize';
 import { componentes, fusionar } from './regions';
+import { numerarPorBloques } from './numeracion';
 import { mulberry32, SEMILLA } from './rng';
 
 /**
@@ -14,8 +17,9 @@ import { mulberry32, SEMILLA } from './rng';
  * el progreso guardado depende de que los ids de zona no cambien.
  * v1 → migración a TypeScript (bilateral en lugar de desenfoque gaussiano).
  * v2 → colores automáticos (ΔE2000) y dificultad en lugar de colores + detalle.
+ * v3 → zonas grandes divididas en piezas y numeración por bloques.
  */
-export const VERSION_PIPELINE = 2;
+export const VERSION_PIPELINE = 3;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -28,13 +32,55 @@ export interface ParametrosDificultad {
   fraccionMinima: number;
   /** radio del filtro bilateral */
   suavizado: number;
+  /** zonas más grandes que esto (px de trabajo) se cortan en piezas */
+  areaMax: number;
+  /** cuántos bloques buscar al pintar por bloques */
+  bloques: number;
+  /** tope de números por bloque (los tonos más parecidos se unen) */
+  numerosPorBloque: number;
 }
 
 export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
-  facil: { lado: 480, areaMin: 70, umbralDeltaE: 11, fraccionMinima: 0.004, suavizado: 2 },
-  media: { lado: 640, areaMin: 40, umbralDeltaE: 7.5, fraccionMinima: 0.0015, suavizado: 1.5 },
-  dificil: { lado: 800, areaMin: 26, umbralDeltaE: 5, fraccionMinima: 0.0006, suavizado: 1 },
-  experto: { lado: 960, areaMin: 18, umbralDeltaE: 3.5, fraccionMinima: 0.0002, suavizado: 0.5 },
+  facil: {
+    lado: 480,
+    areaMin: 70,
+    umbralDeltaE: 11,
+    fraccionMinima: 0.004,
+    suavizado: 2,
+    areaMax: 4000,
+    bloques: 4,
+    numerosPorBloque: 10,
+  },
+  media: {
+    lado: 640,
+    areaMin: 40,
+    umbralDeltaE: 7.5,
+    fraccionMinima: 0.0015,
+    suavizado: 1.5,
+    areaMax: 2600,
+    bloques: 6,
+    numerosPorBloque: 16,
+  },
+  dificil: {
+    lado: 800,
+    areaMin: 26,
+    umbralDeltaE: 5,
+    fraccionMinima: 0.0006,
+    suavizado: 1,
+    areaMax: 1700,
+    bloques: 7,
+    numerosPorBloque: 24,
+  },
+  experto: {
+    lado: 960,
+    areaMin: 18,
+    umbralDeltaE: 3.5,
+    fraccionMinima: 0.0002,
+    suavizado: 0.5,
+    areaMax: 1100,
+    bloques: 8,
+    numerosPorBloque: 32,
+  },
 };
 
 const LADO_PANTALLA = 1920;
@@ -87,30 +133,54 @@ export function procesar(
   etiqueta = fusionar(etiqueta, W, H, delgada, true, 4);
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 6);
 
-  alProgreso('numerando');
   const cc = componentes(etiqueta, W, H);
-  const dist = transformadaDistancia(cc.zona, W, H);
-  const { etiquetas, bbox } = calcularEtiquetas(cc.zona, dist, W, H, cc.total);
-  const { paleta, remap } = calcularPaleta(suave, etiqueta, n, kReal);
-  const colorDeZona = new Int32Array(cc.total);
-  for (let z = 0; z < cc.total; z++) colorDeZona[z] = remap[cc.color[z]];
-  const totalPorColor = new Int32Array(paleta.length);
-  for (let z = 0; z < cc.total; z++) totalPorColor[colorDeZona[z]]++;
+  const piezas = dividirZonasGrandes(
+    cc.zona,
+    cc.color,
+    cc.total,
+    W,
+    H,
+    params.areaMax,
+    areaMin,
+    mulberry32(SEMILLA + 1),
+  );
+  const R = piezas.total;
+
+  alProgreso('numerando');
+  const dist = transformadaDistancia(piezas.zona, W, H);
+  const { etiquetas, bbox } = calcularEtiquetas(piezas.zona, dist, W, H, R);
+  const areaDeZona = new Int32Array(R);
+  for (let p = 0; p < n; p++) areaDeZona[piezas.zona[p]]++;
+  const base = calcularPaleta(suave, etiqueta, n, kReal);
+  const bloques = calcularBloques(lab, piezas.zona, R, W, H, opciones.porBloques ? params.bloques : 1);
+  // Sin bloques, el tope se aplica a la lámina entera (equivale a un solo bloque grande).
+  const tope = opciones.porBloques ? params.numerosPorBloque : params.numerosPorBloque * params.bloques;
+  const numeracion = numerarPorBloques(
+    base.paleta,
+    base.remap,
+    piezas.color,
+    bloques.bloqueDeZona,
+    areaDeZona,
+    tope,
+  );
+  const totalPorColor = new Int32Array(numeracion.paleta.length);
+  for (let z = 0; z < R; z++) totalPorColor[numeracion.colorDeZona[z]]++;
 
   alProgreso('trazando');
-  const contornos = trazarContornos(cc.zona, W, H, cc.total);
+  const contornos = trazarContornos(piezas.zona, W, H, R);
 
   return {
     ancho: W,
     alto: H,
     escala: escalaPantalla(W, H),
-    paleta,
-    zonaDePixel: cc.zona,
-    colorDeZona,
+    paleta: numeracion.paleta,
+    zonaDePixel: piezas.zona,
+    colorDeZona: numeracion.colorDeZona,
+    bloqueDeColor: numeracion.bloqueDeColor,
     etiquetas,
     bbox,
     totalPorColor,
-    areaDeZona: cc.area,
+    areaDeZona,
     contornos,
     versionPipeline: VERSION_PIPELINE,
   };
@@ -157,6 +227,7 @@ export function transferibles(l: Lamina): Transferable[] {
   return [
     l.zonaDePixel.buffer,
     l.colorDeZona.buffer,
+    l.bloqueDeColor.buffer,
     l.etiquetas.x.buffer,
     l.etiquetas.y.buffer,
     l.etiquetas.radio.buffer,

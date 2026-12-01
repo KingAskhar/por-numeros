@@ -11,8 +11,8 @@ export function mostrarPantalla(p: Pantalla): void {
   porId('accionesGaleria').hidden = p !== 'menu';
 }
 
-export function mostrarProgreso(porcentaje: number): void {
-  porId('progreso').textContent = `${porcentaje} %`;
+export function mostrarProgreso(texto: string): void {
+  porId('progreso').textContent = texto;
 }
 
 export type TipoDescarga = 'svg' | 'lamina' | 'resultado';

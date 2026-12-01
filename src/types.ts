@@ -9,11 +9,14 @@ export interface Opciones {
   dificultad: Dificultad;
   /** por defecto true */
   revelarOriginal: boolean;
+  /** numerar por bloques (cara, cuerpo, fondo…) en lugar de por color en toda la imagen; por defecto true */
+  porBloques: boolean;
 }
 
 export const OPCIONES_POR_DEFECTO: Opciones = {
   dificultad: 'media',
   revelarOriginal: true,
+  porBloques: true,
 };
 
 /**
@@ -57,6 +60,8 @@ export interface Lamina {
   zonaDePixel: Int32Array;
   /** id de zona → índice de paleta */
   colorDeZona: Int32Array;
+  /** índice de paleta → bloque (0 = el primero que se pinta); todo 0 si no se pinta por bloques */
+  bloqueDeColor: Int32Array;
   etiquetas: Etiquetas;
   /** minX, minY, maxX, maxY (inclusive) por zona, en píxeles de trabajo */
   bbox: Int32Array;

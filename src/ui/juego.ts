@@ -88,6 +88,38 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   });
   const animador = new AnimadorRelleno(tablero, estado);
   const porcentaje = (): number => (R ? Math.floor((orden.length / R) * 100) : 0);
+  const totalBloques = lamina.bloqueDeColor.length ? Math.max(...lamina.bloqueDeColor) + 1 : 1;
+
+  function refrescarProgreso(): void {
+    const texto =
+      totalBloques > 1
+        ? `${porcentaje()} % · bloque ${lamina.bloqueDeColor[seleccionado] + 1}/${totalBloques}`
+        : `${porcentaje()} %`;
+    mostrarProgreso(texto);
+  }
+
+  function bloqueCompleto(b: number): boolean {
+    for (let c = 0; c < P; c++)
+      if (lamina.bloqueDeColor[c] === b && hechos[c] < lamina.totalPorColor[c]) return false;
+    return true;
+  }
+
+  /** Lleva la vista, con una transición, a las zonas pendientes del bloque `b`. */
+  function enfocarBloque(b: number): void {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let z = 0; z < R; z++) {
+      if (rellenas[z] || lamina.bloqueDeColor[lamina.colorDeZona[z]] !== b) continue;
+      const i = z * 4;
+      x0 = Math.min(x0, lamina.bbox[i]);
+      y0 = Math.min(y0, lamina.bbox[i + 1]);
+      x1 = Math.max(x1, lamina.bbox[i + 2] + 1);
+      y1 = Math.max(y1, lamina.bbox[i + 3] + 1);
+    }
+    if (x1 > x0) vista.encuadrar(x0 * K, y0 * K, x1 * K, y1 * K);
+  }
 
   function redibujar(): void {
     tablero.dibujar(estado());
@@ -99,6 +131,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     if (cancelarRepeticion) return;
     seleccionado = i;
     cursorLupa = 0;
+    refrescarProgreso();
     bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
     bandeja.enfocar(i);
     redibujar();
@@ -146,7 +179,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     const p = vista.aTablero(cx, cy);
     animador.iniciar(z, p.x / K, p.y / K);
     numeros.desvanecer(z);
-    mostrarProgreso(porcentaje());
+    refrescarProgreso();
     programarGuardado();
     if (hechos[c] < lamina.totalPorColor[c]) {
       vibrar(VIBRACION_ZONA_MS);
@@ -157,7 +190,16 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     if (orden.length === R) {
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       terminar();
-    } else siguienteIncompleto();
+      return;
+    }
+    const bloqueAntes = lamina.bloqueDeColor[c];
+    siguienteIncompleto();
+    const bloqueNuevo = lamina.bloqueDeColor[seleccionado];
+    if (bloqueNuevo !== bloqueAntes && bloqueCompleto(bloqueAntes)) {
+      aviso(`¡Bloque ${bloqueAntes + 1} completo! Sigue el ${bloqueNuevo + 1} de ${totalBloques}`);
+      enfocarBloque(bloqueNuevo);
+    }
+    refrescarProgreso();
   }
 
   function tocar(cx: number, cy: number): void {
@@ -373,7 +415,12 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   seleccionado = 0;
   if (!siguienteIncompleto()) elegir(0);
   vista.ajustar();
-  mostrarProgreso(porcentaje());
+  refrescarProgreso();
+  // Por bloques: primero se ve la lámina completa y luego la vista se acerca al bloque actual.
+  if (totalBloques > 1 && orden.length < R) {
+    const temporizador = window.setTimeout(() => enfocarBloque(lamina.bloqueDeColor[seleccionado]), 800);
+    ac.signal.addEventListener('abort', () => window.clearTimeout(temporizador));
+  }
   void document.fonts?.ready.then(() => numeros.pedir());
   void guardar(true);
 

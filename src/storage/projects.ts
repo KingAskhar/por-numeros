@@ -15,7 +15,11 @@ export function normalizarOpciones(crudo: unknown): Opciones {
   const dificultad = DIFICULTADES.includes(o.dificultad as Dificultad)
     ? (o.dificultad as Dificultad)
     : (DIFICULTAD_DE_DETALLE[String(o.detalle ?? o.detail)] ?? 'media');
-  return { dificultad, revelarOriginal: (o.revelarOriginal ?? o.reveal) !== false };
+  return {
+    dificultad,
+    revelarOriginal: (o.revelarOriginal ?? o.reveal) !== false,
+    porBloques: o.porBloques !== false,
+  };
 }
 
 const normalizar = (p: Proyecto): Proyecto => ({ ...p, opciones: normalizarOpciones(p.opciones) });

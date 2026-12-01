@@ -14,6 +14,7 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
   const [sobre, setSobre] = useState(false);
   const [dificultad, setDificultad] = useState<Dificultad>(prefs.dificultad);
   const [revelar, setRevelar] = useState(true);
+  const [porBloques, setPorBloques] = useState(true);
 
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
 
@@ -34,7 +35,7 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
   function generar(): void {
     if (!imagen) return;
     cambiarPreferencias({ dificultad });
-    props.alGenerar(imagen, { dificultad, revelarOriginal: revelar });
+    props.alGenerar(imagen, { dificultad, revelarOriginal: revelar, porBloques });
   }
 
   return (
@@ -104,6 +105,20 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
             <br />
             Al tocar una zona aparece la imagen real en lugar del color plano, así al terminar queda idéntica
             a la original.
+          </span>
+        </label>
+
+        <label class="check">
+          <input
+            type="checkbox"
+            checked={porBloques}
+            onChange={(e) => setPorBloques(e.currentTarget.checked)}
+          />
+          <span>
+            <strong>Pintar por bloques</strong>
+            <br />
+            Los números van por partes de la imagen (por ejemplo, primero la cara y luego el cuerpo), así no
+            tienes que buscar cada color por toda la lámina.
           </span>
         </label>
 

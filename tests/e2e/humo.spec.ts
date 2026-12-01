@@ -59,25 +59,29 @@ test('generar, pintar bien y mal, recargar y conservar el progreso', async ({ pa
 
   await expect(page.locator('#juego')).toBeVisible();
   await expect(page.locator('#ocupado')).toBeHidden({ timeout: 20_000 });
-  await expect(page.locator('#progreso')).toHaveText('0 %');
+  await expect(page.locator('#progreso')).toHaveText(/^0 %/);
+  // Por bloques, la vista se acerca sola al primer bloque: se espera a que termine.
+  await page.waitForTimeout(1500);
 
   // La paleta va de oscuro a claro: el color 1 (elegido al empezar) es la franja azul, a la derecha.
   // Zona incorrecta (franja roja) → aviso con su número y sin pintar.
   await tocarFranja(page, 0);
   await expect(page.locator('#aviso')).toContainText(/Esa zona es el número \d+/);
-  await expect(page.locator('#progreso')).toHaveText('0 %');
+  await expect(page.locator('#progreso')).toHaveText(/^0 %/);
 
   // Zona correcta: se elige el número que indicó el aviso y se toca la misma franja.
   const texto = (await page.locator('#aviso').textContent()) ?? '';
   const numero = /número (\d+)/.exec(texto)?.[1];
   await page.getByRole('button', { name: new RegExp(`^Color ${numero},`) }).click();
   await tocarFranja(page, 0);
-  await expect(page.locator('#progreso')).not.toHaveText('0 %');
+  await expect(page.locator('#progreso')).not.toHaveText(/^0 %/);
   const progreso = await page.locator('#progreso').textContent();
 
   // Esperar al guardado diferido y recargar.
   await page.waitForTimeout(1200);
   await page.reload();
   await expect(page.locator('#ocupado')).toBeHidden({ timeout: 20_000 });
-  await expect(page.locator('#progreso')).toHaveText(progreso ?? '');
+  // Se conserva el porcentaje (el bloque mostrado depende del color que se elige al abrir).
+  const porcentaje = (progreso ?? '').split(' ')[0];
+  await expect(page.locator('#progreso')).toHaveText(new RegExp(`^${porcentaje} %`));
 });
