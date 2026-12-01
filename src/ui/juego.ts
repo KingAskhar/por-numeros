@@ -3,15 +3,16 @@ import { COLOR_RESALTE, COLOR_RESALTE_FUERTE, Tablero, type EstadoTablero } from
 import { laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
 import { CapaNumeros } from '../render/numeros';
 import { Viewport } from '../render/viewport';
-import { actualizarProgreso, type CambiosProgreso } from '../storage/projects';
+import { actualizarProgreso, obtenerProyecto, type CambiosProgreso } from '../storage/projects';
 import type { Lamina, Proyecto } from '../types';
 import { celebrar, reproducir } from './celebracion';
 import { porId, vibrar } from './dom';
+import { guardarCopiaLamina } from './copias';
 import { guardarArchivo } from './nativo';
 import { Bandeja } from './palette';
 import { preferencias } from './preferencias';
 import { aviso } from './toast';
-import { elegirDescarga, mostrarProgreso } from './toolbar';
+import { elegirDescarga, mostrarProgreso, type TipoDescarga } from './toolbar';
 
 const GUARDAR_TRAS_MS = 600;
 const MINIATURA_CADA = 15;
@@ -253,14 +254,20 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     }
   }
 
-  async function descargarArchivo(tipo: 'svg' | 'lamina' | 'resultado'): Promise<void> {
+  async function descargarArchivo(tipo: TipoDescarga): Promise<void> {
     const base =
       proyecto.nombre
         .replace(/[^\p{L}\p{N}]+/gu, '-')
         .replace(/^-|-$/g, '')
         .toLowerCase() || 'lamina';
     try {
-      if (tipo === 'svg') await guardarArchivo(laminaSVG(lamina, proyecto.nombre), `${base}-lamina.svg`);
+      if (tipo === 'copia') {
+        // Primero se guarda el progreso, así la copia lleva lo último que se pintó.
+        await guardar(false);
+        const actual = await obtenerProyecto(proyecto.id);
+        if (actual) await guardarCopiaLamina(actual);
+      } else if (tipo === 'svg')
+        await guardarArchivo(laminaSVG(lamina, proyecto.nombre), `${base}-lamina.svg`);
       else if (tipo === 'lamina') await guardarArchivo(await laminaPNG(lamina), `${base}-lamina.png`);
       else {
         const png = await resultadoPNG(lamina, revelar ? datos.fuente : null);

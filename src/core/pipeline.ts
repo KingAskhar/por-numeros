@@ -18,8 +18,9 @@ import { mulberry32, SEMILLA } from './rng';
  * v1 → migración a TypeScript (bilateral en lugar de desenfoque gaussiano).
  * v2 → colores automáticos (ΔE2000) y dificultad en lugar de colores + detalle.
  * v3 → zonas grandes divididas en piezas y numeración por bloques.
+ * v4 → piezas más grandes (menos cortes artificiales).
  */
-export const VERSION_PIPELINE = 3;
+export const VERSION_PIPELINE = 4;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -47,7 +48,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 11,
     fraccionMinima: 0.004,
     suavizado: 2,
-    areaMax: 4000,
+    areaMax: 7000,
     bloques: 9,
     numerosPorBloque: 8,
   },
@@ -57,7 +58,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 7.5,
     fraccionMinima: 0.0015,
     suavizado: 1.5,
-    areaMax: 2600,
+    areaMax: 4500,
     bloques: 12,
     numerosPorBloque: 10,
   },
@@ -67,7 +68,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 5,
     fraccionMinima: 0.0006,
     suavizado: 1,
-    areaMax: 1700,
+    areaMax: 2900,
     bloques: 16,
     numerosPorBloque: 12,
   },
@@ -77,7 +78,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 3.5,
     fraccionMinima: 0.0002,
     suavizado: 0.5,
-    areaMax: 1100,
+    areaMax: 1900,
     bloques: 20,
     numerosPorBloque: 14,
   },

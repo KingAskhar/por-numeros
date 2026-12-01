@@ -1,4 +1,4 @@
-import { rgbCss } from '../core/color';
+import { deltaE2000, rgbaALab, rgbCss } from '../core/color';
 import type { Lamina } from '../types';
 import { caminoCadena, caminoZona, type Rect, rectDeZona, rectsSeCruzan, rectUnion } from './geometria';
 
@@ -8,6 +8,19 @@ export const COLOR_RESALTE = '#CED5E1';
 /** Resaltado fuerte, para láminas con muchos colores parecidos. */
 export const COLOR_RESALTE_FUERTE = '#A9B4C6';
 export const COLOR_LINEA = '#969FAF';
+
+/**
+ * Las líneas se dibujan con tres pesos según cuánto contrastan los colores a cada lado,
+ * para que en la lámina en blanco se reconozca el dibujo (como en Happy Color): los
+ * bordes de las figuras se marcan y las divisiones entre tonos parecidos casi no se ven.
+ */
+const ESTILO_LINEA = [
+  { color: '#DDE1E8', grosor: 0.7 }, // mismo color o casi igual (cortes de zonas grandes)
+  { color: '#B3BAC7', grosor: 1 }, // tonos parecidos
+  { color: '#6F7789', grosor: 1.7 }, // borde de figura
+] as const;
+const DELTA_E_SUAVE = 4;
+const DELTA_E_FUERTE = 16;
 export const COLOR_NUMERO = '#454D5E';
 
 export interface EstadoTablero {
@@ -33,6 +46,8 @@ export class Tablero {
   private readonly colores: string[];
   private readonly caminos: (Path2D | null)[];
   private readonly resalte: string;
+  /** peso de línea de cada cadena de contorno: 0 suave, 1 media, 2 fuerte */
+  private readonly nivelCadena: Uint8Array;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -53,6 +68,7 @@ export class Tablero {
     this.colores = lamina.paleta.map(rgbCss);
     this.caminos = new Array<Path2D | null>(lamina.colorDeZona.length).fill(null);
     this.base = fuente ? crearBaseOriginal(lamina, fuente) : crearBasePaleta(lamina);
+    this.nivelCadena = nivelesDeLinea(lamina);
   }
 
   private camino(z: number): Path2D {
@@ -128,25 +144,32 @@ export class Tablero {
     grosor: number,
   ): void {
     const c = this.lamina.contornos;
-    ctx.beginPath();
-    for (let k = 0; k < c.zonaA.length; k++) {
-      const a = c.zonaA[k];
-      const b = c.zonaB[k];
-      if (a < 0 || b < 0) continue; // sin marco alrededor de la imagen, como el prototipo
-      if (rellenas && rellenas[a] && rellenas[b]) continue;
-      const bb = k * 4;
-      const rc: Rect = {
-        x0: c.bboxCadena[bb],
-        y0: c.bboxCadena[bb + 1],
-        x1: c.bboxCadena[bb + 2],
-        y1: c.bboxCadena[bb + 3],
-      };
-      if (!rectsSeCruzan(rc, r, 1)) continue;
-      caminoCadena(ctx, c, k);
+    // Primero las suaves y al final las fuertes, para que los bordes de figura queden encima.
+    for (let nivel = 0; nivel < ESTILO_LINEA.length; nivel++) {
+      ctx.beginPath();
+      let alguna = false;
+      for (let k = 0; k < c.zonaA.length; k++) {
+        if (this.nivelCadena[k] !== nivel) continue;
+        const a = c.zonaA[k];
+        const b = c.zonaB[k];
+        if (a < 0 || b < 0) continue; // sin marco alrededor de la imagen, como el prototipo
+        if (rellenas && rellenas[a] && rellenas[b]) continue;
+        const bb = k * 4;
+        const rc: Rect = {
+          x0: c.bboxCadena[bb],
+          y0: c.bboxCadena[bb + 1],
+          x1: c.bboxCadena[bb + 2],
+          y1: c.bboxCadena[bb + 3],
+        };
+        if (!rectsSeCruzan(rc, r, 1)) continue;
+        caminoCadena(ctx, c, k);
+        alguna = true;
+      }
+      if (!alguna) continue;
+      ctx.strokeStyle = ESTILO_LINEA[nivel].color;
+      ctx.lineWidth = grosor * ESTILO_LINEA[nivel].grosor;
+      ctx.stroke();
     }
-    ctx.strokeStyle = COLOR_LINEA;
-    ctx.lineWidth = grosor;
-    ctx.stroke();
   }
 
   /**
@@ -183,6 +206,26 @@ export class Tablero {
     for (const z of zonas) r = rectUnion(r, rectDeZona(this.lamina.bbox, z, 2));
     if (r) this.dibujar(estado, r);
   }
+}
+
+/** Nivel de línea de cada cadena según la diferencia de color (ΔE2000) de las zonas que separa. */
+function nivelesDeLinea(l: Lamina): Uint8Array {
+  const P = l.paleta.length;
+  const px = new Uint8ClampedArray(P * 4);
+  l.paleta.forEach(([r, g, b], i) => px.set([r, g, b, 255], i * 4));
+  const { L, A, B } = rgbaALab(px, P);
+  const c = l.contornos;
+  const niveles = new Uint8Array(c.zonaA.length);
+  for (let k = 0; k < c.zonaA.length; k++) {
+    const za = c.zonaA[k];
+    const zb = c.zonaB[k];
+    if (za < 0 || zb < 0) continue;
+    const i = l.colorDeZona[za];
+    const j = l.colorDeZona[zb];
+    const d = i === j ? 0 : deltaE2000(L[i], A[i], B[i], L[j], A[j], B[j]);
+    niveles[k] = d < DELTA_E_SUAVE ? 0 : d < DELTA_E_FUERTE ? 1 : 2;
+  }
+  return niveles;
 }
 
 function crearCanvas(w: number, h: number): HTMLCanvasElement {

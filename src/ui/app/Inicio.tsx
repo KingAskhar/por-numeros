@@ -3,6 +3,7 @@ import { eliminarProyecto, listarProyectos } from '../../storage/projects';
 import type { Proyecto } from '../../types';
 import { formatoDuracion } from '../dom';
 import { usePreferencias } from '../preferencias';
+import { ACEPTA_COPIAS, importarArchivo } from '../copias';
 import { aviso } from '../toast';
 import { Anillo, Dialogo, IconoMas, IconoPapelera } from './componentes';
 import { Guia } from './Guia';
@@ -110,12 +111,30 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
     }
   }
 
+  async function importar(input: HTMLInputElement): Promise<void> {
+    const f = input.files?.[0];
+    input.value = '';
+    if (!f) return;
+    try {
+      aviso(await importarArchivo(f));
+      cargar();
+    } catch (e) {
+      aviso(e instanceof Error ? e.message : 'No se pudo importar ese archivo');
+    }
+  }
+
   if (proyectos === null) return <section class="pantalla inicio" aria-busy="true" />;
 
   return (
     <section class="pantalla inicio" aria-labelledby="tituloGaleria">
       <header class="inicio-cabecera">
-        <h1 id="tituloGaleria">Mis láminas</h1>
+        <div class="inicio-titulo">
+          <h1 id="tituloGaleria">Mis láminas</h1>
+          <label class="ghost importar">
+            <input type="file" accept={ACEPTA_COPIAS} onChange={(e) => void importar(e.currentTarget)} />
+            Importar
+          </label>
+        </div>
         <p class="lede">
           {proyectos.length === 0
             ? 'Convierte cualquier foto en una lámina para colorear por números.'

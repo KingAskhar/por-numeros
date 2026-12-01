@@ -133,7 +133,7 @@ Dificultad → parámetros (`DIFICULTAD` en `pipeline.ts`):
 | dificil    | 800             | 26               | 5             | 0,06 %                      | 1         |
 | experto    | 960             | 18               | 3,5           | 0,02 %                      | 0,5       |
 
-Además, por dificultad: área máxima de zona (4000, 2600, 1700, 1100 px), partes (9, 12, 16, 20) y tope de números por parte (8, 10, 12, 14). Con `porBloques` («números agrupados», por defecto), un mismo color en partes distintas lleva números distintos, así las zonas de cada número quedan juntas; las partes se numeran en un recorrido continuo desde el centro, para que el número siguiente quede al lado. No hay avisos ni movimientos de cámara automáticos: el usuario avanza a su ritmo.
+Además, por dificultad: área máxima de zona (7000, 4500, 2900, 1900 px), partes (9, 12, 16, 20) y tope de números por parte (8, 10, 12, 14). Con `porBloques` («números agrupados», por defecto), un mismo color en partes distintas lleva números distintos, así las zonas de cada número quedan juntas; las partes se numeran en un recorrido continuo desde el centro, para que el número siguiente quede al lado. No hay avisos ni movimientos de cámara automáticos: el usuario avanza a su ritmo.
 
 Pasos, en este orden:
 
@@ -153,7 +153,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 - La lámina se dibuja en un canvas de `W*K × H*K`, con `K = clamp(floor(1920 / max(W, H)), 2, 4)`.
 - Zona sin pintar: blanco. Zona sin pintar del color seleccionado: gris `#CED5E1`. Zona pintada: color de paleta o, con `revelarOriginal`, los píxeles de la imagen original escalada a `W*K × H*K`.
-- Contornos: `#969FAF`, 1 px, sin línea entre dos zonas pintadas.
+- Contornos en tres pesos según el contraste (ΔE2000) entre las zonas que separan: suave `#DDE1E8` 0,7 px (mismo color o casi), media `#B3BAC7` 1 px, fuerte `#6F7789` 1,7 px (bordes de figura), para que la lámina en blanco se reconozca. Sin línea entre dos zonas pintadas.
 - Números: `#454D5E`, tamaño `radio * K * (1.25 si un dígito, 0.95 si dos)`, limitado entre `0.9K` y `6K`.
 - Redibujar solo lo necesario: al pintar una zona, repintar su caja delimitadora (guardar `bbox` por zona en `labels.ts`) en lugar de todo el canvas.
 - En la fase 2, los números se dibujan en una capa aparte que se re-renderiza según el zoom, para que siempre se vean nítidos.
