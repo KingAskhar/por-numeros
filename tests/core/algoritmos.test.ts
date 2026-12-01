@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { rgbaALab } from '../../src/core/color';
+import { deltaE2000, rgbaALab } from '../../src/core/color';
 import { transformadaDistancia } from '../../src/core/distance';
 import { bilateral, mayoria } from '../../src/core/filters';
 import { asignar, kmeans } from '../../src/core/quantize';
@@ -15,6 +15,23 @@ describe('color', () => {
     expect(Math.abs(A[0])).toBeLessThan(0.5);
     expect(Math.abs(B[0])).toBeLessThan(0.5);
     expect(L[1]).toBeCloseTo(0, 0);
+  });
+});
+
+describe('ΔE2000', () => {
+  // Pares de referencia de Sharma, Wu y Dalal (2005).
+  const casos: [number, number, number, number, number, number, number][] = [
+    [50, 2.6772, -79.7751, 50, 0, -82.7485, 2.0425],
+    [50, -1.3802, -84.2814, 50, 0, -82.7485, 1.0],
+    [50, 0, 0, 50, -1, 2, 2.3669],
+    [50, 2.5, 0, 73, 25, -18, 27.1492],
+    [60.2574, -34.0099, 36.2677, 60.4626, -34.1751, 39.4387, 1.2644],
+    [22.7233, 20.0904, -46.694, 23.0331, 14.973, -42.5619, 2.0373],
+    [90.9257, -0.5406, -0.9208, 88.6381, -0.8985, -0.7239, 1.5381],
+  ];
+  test.each(casos)('(%f,%f,%f) vs (%f,%f,%f) = %f', (L1, a1, b1, L2, a2, b2, esperado) => {
+    expect(deltaE2000(L1, a1, b1, L2, a2, b2)).toBeCloseTo(esperado, 3);
+    expect(deltaE2000(L2, a2, b2, L1, a1, b1)).toBeCloseTo(esperado, 3);
   });
 });
 

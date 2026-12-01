@@ -53,3 +53,62 @@ export const hex = (c: RGB): string =>
     .map((v) => v.toString(16).padStart(2, '0'))
     .join('')
     .toUpperCase();
+
+const RAD = Math.PI / 180;
+const POT25_7 = Math.pow(25, 7);
+
+/**
+ * Diferencia de color CIEDE2000 entre dos colores Lab: ≈1 es apenas perceptible,
+ * ≈2–3 se nota al comparar de cerca, > 5 son colores claramente distintos.
+ */
+export function deltaE2000(L1: number, a1: number, b1: number, L2: number, a2: number, b2: number): number {
+  const C1 = Math.hypot(a1, b1);
+  const C2 = Math.hypot(a2, b2);
+  const Cm = (C1 + C2) / 2;
+  const Cm7 = Math.pow(Cm, 7);
+  const G = 0.5 * (1 - Math.sqrt(Cm7 / (Cm7 + POT25_7)));
+  const ap1 = a1 * (1 + G);
+  const ap2 = a2 * (1 + G);
+  const Cp1 = Math.hypot(ap1, b1);
+  const Cp2 = Math.hypot(ap2, b2);
+  let hp1 = Math.atan2(b1, ap1) / RAD;
+  if (hp1 < 0) hp1 += 360;
+  let hp2 = Math.atan2(b2, ap2) / RAD;
+  if (hp2 < 0) hp2 += 360;
+
+  const dL = L2 - L1;
+  const dC = Cp2 - Cp1;
+  let dh = 0;
+  if (Cp1 * Cp2 !== 0) {
+    dh = hp2 - hp1;
+    if (dh > 180) dh -= 360;
+    else if (dh < -180) dh += 360;
+  }
+  const dH = 2 * Math.sqrt(Cp1 * Cp2) * Math.sin((dh / 2) * RAD);
+
+  const Lm = (L1 + L2) / 2;
+  const Cpm = (Cp1 + Cp2) / 2;
+  let hm = hp1 + hp2;
+  if (Cp1 * Cp2 !== 0) {
+    if (Math.abs(hp1 - hp2) > 180) hm += hm < 360 ? 360 : -360;
+    hm /= 2;
+  }
+  const T =
+    1 -
+    0.17 * Math.cos((hm - 30) * RAD) +
+    0.24 * Math.cos(2 * hm * RAD) +
+    0.32 * Math.cos((3 * hm + 6) * RAD) -
+    0.2 * Math.cos((4 * hm - 63) * RAD);
+  const dTheta = 30 * Math.exp(-Math.pow((hm - 275) / 25, 2));
+  const Cpm7 = Math.pow(Cpm, 7);
+  const Rc = 2 * Math.sqrt(Cpm7 / (Cpm7 + POT25_7));
+  const Lm50 = (Lm - 50) * (Lm - 50);
+  const Sl = 1 + (0.015 * Lm50) / Math.sqrt(20 + Lm50);
+  const Sc = 1 + 0.045 * Cpm;
+  const Sh = 1 + 0.015 * Cpm * T;
+  const Rt = -Math.sin(2 * dTheta * RAD) * Rc;
+  const tl = dL / Sl;
+  const tc = dC / Sc;
+  const th = dH / Sh;
+  return Math.sqrt(tl * tl + tc * tc + th * th + Rt * tc * th);
+}

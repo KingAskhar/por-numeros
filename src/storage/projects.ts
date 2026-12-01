@@ -1,14 +1,34 @@
-import { OPCIONES_POR_DEFECTO, type Detalle, type Opciones, type Proyecto } from '../types';
+import { DIFICULTADES, type Dificultad, type Opciones, type Proyecto } from '../types';
 import { abrirDb } from './db';
+
+/** Detalle de la versión 1 (colores + detalle) → dificultad. */
+const DIFICULTAD_DE_DETALLE: Record<string, Dificultad> = {
+  bajo: 'facil',
+  medio: 'media',
+  alto: 'dificil',
+  maximo: 'experto',
+};
+
+/** Acepta opciones de cualquier versión guardada y devuelve las actuales. */
+export function normalizarOpciones(crudo: unknown): Opciones {
+  const o = (crudo ?? {}) as Record<string, unknown>;
+  const dificultad = DIFICULTADES.includes(o.dificultad as Dificultad)
+    ? (o.dificultad as Dificultad)
+    : (DIFICULTAD_DE_DETALLE[String(o.detalle ?? o.detail)] ?? 'media');
+  return { dificultad, revelarOriginal: (o.revelarOriginal ?? o.reveal) !== false };
+}
+
+const normalizar = (p: Proyecto): Proyecto => ({ ...p, opciones: normalizarOpciones(p.opciones) });
 
 export async function listarProyectos(): Promise<Proyecto[]> {
   const db = await abrirDb();
   const todos = await db.getAllFromIndex('proyectos', 'actualizado');
-  return todos.reverse();
+  return todos.reverse().map(normalizar);
 }
 
 export async function obtenerProyecto(id: string): Promise<Proyecto | undefined> {
-  return (await abrirDb()).get('proyectos', id);
+  const p = await (await abrirDb()).get('proyectos', id);
+  return p && normalizar(p);
 }
 
 export async function guardarProyecto(p: Proyecto): Promise<void> {
@@ -46,13 +66,9 @@ const CLAVE_PROTOTIPO = 'pxn:project';
 
 interface ProyectoPrototipo {
   src?: string;
-  colors?: number;
   detail?: string;
-  smooth?: number;
   reveal?: boolean;
 }
-
-const DETALLES_VALIDOS: Detalle[] = ['bajo', 'medio', 'alto', 'maximo'];
 
 /**
  * Importa una sola vez la lámina guardada por el prototipo en localStorage.
@@ -69,12 +85,7 @@ export async function migrarDesdePrototipo(miniaturaVacia: Blob): Promise<boolea
   if (!datos?.src?.startsWith('data:image/')) return false;
   try {
     const imagen = await (await fetch(datos.src)).blob();
-    const opciones: Opciones = {
-      colores: typeof datos.colors === 'number' ? datos.colors : OPCIONES_POR_DEFECTO.colores,
-      detalle: DETALLES_VALIDOS.includes(datos.detail as Detalle) ? (datos.detail as Detalle) : 'medio',
-      suavizado: typeof datos.smooth === 'number' ? datos.smooth : OPCIONES_POR_DEFECTO.suavizado,
-      revelarOriginal: datos.reveal !== false,
-    };
+    const opciones = normalizarOpciones(datos);
     const ahora = Date.now();
     await guardarProyecto({
       id: nuevoId(),

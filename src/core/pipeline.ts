@@ -1,10 +1,11 @@
-import type { Detalle, Etapa, Lamina, Opciones, RGB } from '../types';
+import type { Dificultad, Etapa, Lamina, Opciones, RGB } from '../types';
+import { coloresAutomaticos } from './autocolor';
 import { luminancia, rgbaALab } from './color';
 import { trazarContornos } from './contours';
 import { transformadaDistancia } from './distance';
 import { bilateral, mayoria } from './filters';
 import { calcularEtiquetas } from './labels';
-import { asignar, fusionarCentrosCercanos, kmeans } from './quantize';
+import { asignar } from './quantize';
 import { componentes, fusionar } from './regions';
 import { mulberry32, SEMILLA } from './rng';
 
@@ -12,26 +13,40 @@ import { mulberry32, SEMILLA } from './rng';
  * Súbelo cada vez que un cambio altere el resultado del pipeline:
  * el progreso guardado depende de que los ids de zona no cambien.
  * v1 → migración a TypeScript (bilateral en lugar de desenfoque gaussiano).
+ * v2 → colores automáticos (ΔE2000) y dificultad en lugar de colores + detalle.
  */
-export const VERSION_PIPELINE = 1;
+export const VERSION_PIPELINE = 2;
 
-export const DETALLES: Record<Detalle, { lado: number; areaMin: number }> = {
-  bajo: { lado: 320, areaMin: 40 },
-  medio: { lado: 480, areaMin: 30 },
-  alto: { lado: 640, areaMin: 24 },
-  maximo: { lado: 800, areaMin: 18 },
+export interface ParametrosDificultad {
+  /** lado mayor de la resolución de trabajo, en px */
+  lado: number;
+  /** área mínima de una zona, en px de trabajo */
+  areaMin: number;
+  /** tonos más parecidos que esto (ΔE2000) son un mismo color */
+  umbralDeltaE: number;
+  /** un color debe cubrir al menos esta fracción de la imagen */
+  fraccionMinima: number;
+  /** radio del filtro bilateral */
+  suavizado: number;
+}
+
+export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
+  facil: { lado: 480, areaMin: 70, umbralDeltaE: 11, fraccionMinima: 0.004, suavizado: 2 },
+  media: { lado: 640, areaMin: 40, umbralDeltaE: 7.5, fraccionMinima: 0.0015, suavizado: 1.5 },
+  dificil: { lado: 800, areaMin: 26, umbralDeltaE: 5, fraccionMinima: 0.0006, suavizado: 1 },
+  experto: { lado: 960, areaMin: 18, umbralDeltaE: 3.5, fraccionMinima: 0.0002, suavizado: 0.5 },
 };
 
 const LADO_PANTALLA = 1920;
 const RADIO_DELGADA = 1.6;
-/** Colores más cercanos que esto (ΔE76) se consideran el mismo. */
-const DELTA_E_MISMO_COLOR = 4;
 
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
-/** Resolución de trabajo para una imagen fuente y un nivel de detalle. */
-export function dimensionesTrabajo(ancho: number, alto: number, detalle: Detalle): { W: number; H: number } {
-  const sc = DETALLES[detalle].lado / Math.max(ancho, alto);
+export const parametros = (d: Dificultad): ParametrosDificultad => DIFICULTAD[d] ?? DIFICULTAD.media;
+
+/** Resolución de trabajo para una imagen fuente y una dificultad (nunca agranda la imagen). */
+export function dimensionesTrabajo(ancho: number, alto: number, d: Dificultad): { W: number; H: number } {
+  const sc = Math.min(1, parametros(d).lado / Math.max(ancho, alto));
   return { W: Math.max(8, Math.round(ancho * sc)), H: Math.max(8, Math.round(alto * sc)) };
 }
 
@@ -51,15 +66,15 @@ export function procesar(
   alProgreso: (etapa: Etapa) => void = () => {},
 ): Lamina {
   const n = W * H;
-  const { areaMin } = DETALLES[opciones.detalle] ?? DETALLES.medio;
+  const params = parametros(opciones.dificultad);
+  const { areaMin } = params;
 
   alProgreso('preparando');
-  const suave = bilateral(px, W, H, clamp(opciones.suavizado, 0, 3));
+  const suave = bilateral(px, W, H, params.suavizado);
 
   alProgreso('agrupando');
   const lab = rgbaALab(suave, n);
-  const k = clamp(Math.round(opciones.colores), 2, 64);
-  const centros = fusionarCentrosCercanos(kmeans(lab, n, k, mulberry32(SEMILLA)), DELTA_E_MISMO_COLOR);
+  const centros = coloresAutomaticos(lab, n, params, mulberry32(SEMILLA));
   const kReal = centros.cL.length;
   let etiqueta = asignar(lab, n, centros);
 

@@ -1,21 +1,18 @@
-export type Detalle = 'bajo' | 'medio' | 'alto' | 'maximo';
+/** Controla el tamaño de las zonas y qué tan finos son los colores; la cantidad de colores es automática. */
+export type Dificultad = 'facil' | 'media' | 'dificil' | 'experto';
+
+export const DIFICULTADES: Dificultad[] = ['facil', 'media', 'dificil', 'experto'];
 
 export type RGB = [number, number, number];
 
 export interface Opciones {
-  /** 6–48, por defecto 24 */
-  colores: number;
-  detalle: Detalle;
-  /** 0–3, paso 0.5 */
-  suavizado: number;
+  dificultad: Dificultad;
   /** por defecto true */
   revelarOriginal: boolean;
 }
 
 export const OPCIONES_POR_DEFECTO: Opciones = {
-  colores: 24,
-  detalle: 'medio',
-  suavizado: 1,
+  dificultad: 'media',
   revelarOriginal: true,
 };
 

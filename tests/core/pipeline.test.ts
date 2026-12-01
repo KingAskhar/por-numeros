@@ -1,13 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { DETALLES, dimensionesTrabajo, escalaPantalla, procesar } from '../../src/core/pipeline';
+import { DIFICULTAD, dimensionesTrabajo, escalaPantalla, procesar } from '../../src/core/pipeline';
 import { componentes } from '../../src/core/regions';
 import type { Lamina, Opciones } from '../../src/types';
 import { circulos, degradado, franjas, imagen, ruidosa } from './sinteticas';
 
 const opc = (o: Partial<Opciones> = {}): Opciones => ({
-  colores: 12,
-  detalle: 'bajo',
-  suavizado: 1,
+  dificultad: 'facil',
   revelarOriginal: true,
   ...o,
 });
@@ -36,15 +34,15 @@ describe('pipeline', () => {
     const H = 120;
     for (const px of [franjas(W, H, 20), circulos(W, H), degradado(W, H), ruidosa(W, H)]) {
       const l = procesar(px, W, H, opc());
-      verificarInvariantes(l, DETALLES.bajo.areaMin);
+      verificarInvariantes(l, DIFICULTAD.facil.areaMin);
     }
   });
 
   test('es determinista: misma entrada → mismo zonaDePixel', () => {
     const W = 120;
     const H = 90;
-    const a = procesar(ruidosa(W, H), W, H, opc({ colores: 16 }));
-    const b = procesar(ruidosa(W, H), W, H, opc({ colores: 16 }));
+    const a = procesar(ruidosa(W, H), W, H, opc({ dificultad: 'dificil' }));
+    const b = procesar(ruidosa(W, H), W, H, opc({ dificultad: 'dificil' }));
     expect(Array.from(b.zonaDePixel)).toEqual(Array.from(a.zonaDePixel));
     expect(b.paleta).toEqual(a.paleta);
     expect(Array.from(b.contornos.puntos)).toEqual(Array.from(a.contornos.puntos));
@@ -53,7 +51,7 @@ describe('pipeline', () => {
   test('franjas de colores puros producen una zona por franja', () => {
     const W = 120;
     const H = 40;
-    const l = procesar(franjas(W, H, 20), W, H, opc({ colores: 6, suavizado: 0 }));
+    const l = procesar(franjas(W, H, 20), W, H, opc({ dificultad: 'experto' }));
     expect(l.colorDeZona.length).toBe(6);
     expect(l.paleta.length).toBe(6);
   });
@@ -73,9 +71,34 @@ describe('pipeline', () => {
       const [a, b, c] = base[Math.floor(x / 50)];
       return [a + r, b + r, c + r];
     });
-    const l = procesar(px, W, H, opc({ colores: 24, suavizado: 0 }));
+    const l = procesar(px, W, H, opc({ dificultad: 'experto' }));
     expect(l.paleta.length).toBe(3);
     expect(l.colorDeZona.length).toBe(3);
+  });
+
+  test('la cantidad de colores la decide la imagen, sin tope de 48', () => {
+    const W = 200;
+    const H = 150;
+    // Rueda de tonos con degradado de luminosidad: necesita muchos colores para verse bien.
+    const rueda = imagen(W, H, (x, y) => {
+      const t = (x / W) * 6;
+      const i = Math.floor(t);
+      const f = t - i;
+      const v = 255 * (0.25 + (0.75 * y) / H);
+      const tonos = [
+        [1, f, 0],
+        [1 - f, 1, 0],
+        [0, 1, f],
+        [0, 1 - f, 1],
+        [f, 0, 1],
+        [1, 0, 1 - f],
+      ][i % 6];
+      return [Math.round(tonos[0] * v), Math.round(tonos[1] * v), Math.round(tonos[2] * v)];
+    });
+    const facil = procesar(rueda, W, H, opc({ dificultad: 'facil' }));
+    const experto = procesar(rueda, W, H, opc({ dificultad: 'experto' }));
+    expect(experto.paleta.length).toBeGreaterThan(48);
+    expect(facil.paleta.length).toBeLessThan(experto.paleta.length);
   });
 
   test('reporta las etapas en orden', () => {
@@ -86,9 +109,10 @@ describe('pipeline', () => {
 });
 
 describe('dimensiones', () => {
-  test('el lado mayor coincide con el nivel de detalle', () => {
-    expect(dimensionesTrabajo(1920, 1080, 'medio')).toEqual({ W: 480, H: 270 });
-    expect(dimensionesTrabajo(600, 1200, 'maximo')).toEqual({ W: 400, H: 800 });
+  test('el lado mayor depende de la dificultad y nunca agranda la imagen', () => {
+    expect(dimensionesTrabajo(1920, 1080, 'facil')).toEqual({ W: 480, H: 270 });
+    expect(dimensionesTrabajo(600, 1200, 'dificil')).toEqual({ W: 400, H: 800 });
+    expect(dimensionesTrabajo(300, 200, 'experto')).toEqual({ W: 300, H: 200 });
   });
   test('K queda entre 2 y 4', () => {
     expect(escalaPantalla(320, 200)).toBe(4);

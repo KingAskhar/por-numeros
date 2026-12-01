@@ -78,11 +78,11 @@ Regla de dependencias: `core/` no importa nada de `render/`, `ui/` ni `storage/`
 
 ```ts
 interface Opciones {
-  colores: number; // 6–48, por defecto 24
-  detalle: 'bajo' | 'medio' | 'alto' | 'maximo';
-  suavizado: number; // 0–3, paso 0.5
+  dificultad: 'facil' | 'media' | 'dificil' | 'experto'; // por defecto 'media'
   revelarOriginal: boolean; // por defecto true
 }
+// La cantidad de colores NO es una opción: el pipeline la calcula según la imagen.
+// Las opciones de la v1 (colores + detalle + suavizado) se convierten con normalizarOpciones().
 
 interface Lamina {
   ancho: number; // W, resolución de trabajo
@@ -110,21 +110,21 @@ La `Lamina` no se guarda: se regenera desde `imagenFuente` + `opciones`. Por eso
 
 ## Pipeline de procesamiento
 
-Detalle → resolución de trabajo y área mínima de zona:
+Dificultad → parámetros (`DIFICULTAD` en `pipeline.ts`):
 
-| Detalle | Lado mayor (px) | Área mínima (px) |
-| ------- | --------------- | ---------------- |
-| bajo    | 320             | 40               |
-| medio   | 480             | 30               |
-| alto    | 640             | 24               |
-| maximo  | 800             | 18               |
+| Dificultad | Lado mayor (px) | Área mínima (px) | Umbral ΔE2000 | Fracción mínima de un color | Suavizado |
+| ---------- | --------------- | ---------------- | ------------- | --------------------------- | --------- |
+| facil      | 480             | 70               | 11            | 0,4 %                       | 2         |
+| media      | 640             | 40               | 7,5           | 0,15 %                      | 1,5       |
+| dificil    | 800             | 26               | 5             | 0,06 %                      | 1         |
+| experto    | 960             | 18               | 3,5           | 0,02 %                      | 0,5       |
 
 Pasos, en este orden:
 
 1. Escalar la imagen al lado mayor indicado sobre fondo blanco.
-2. Suavizado. En el prototipo es un desenfoque gaussiano; en la migración reemplazarlo por un filtro bilateral o Kuwahara, que preservan bordes.
+2. Suavizado con filtro bilateral (preserva bordes), con el radio que indica la dificultad.
 3. Convertir a CIELAB.
-4. k-means++ sobre una muestra de hasta 16 000 píxeles, máximo 24 iteraciones; asignar todos los píxeles al centro más cercano.
+4. Colores automáticos (`autocolor.ts`): k-means++ con 240 tonos sobre una muestra de 24 000 píxeles; luego se unen de a pares los más parecidos mientras su ΔE2000 sea menor al umbral (promedio ponderado por superficie) y se absorben los colores con menos superficie que la fracción mínima. Asignar todos los píxeles al centro más cercano.
 5. Dos pasadas de filtro de mayoría 3×3 (cambia el píxel si un color tiene ≥ 5 de 9).
 6. Fusión de zonas pequeñas: componentes conexas con vecindad 4; cada zona con área menor al mínimo toma el color del vecino más grande con el que comparte más borde. Repetir hasta 12 veces o hasta que no haya cambios.
 7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo. Hasta 4 pasadas. Luego repetir el paso 6.
@@ -198,6 +198,13 @@ Fase 3, extras:
 1. PWA instalable y funcionamiento sin conexión.
 2. ✅ Animación al completar la lámina (respetando `prefers-reduced-motion`).
 3. ⏳ Estadísticas: tiempo invertido (✅ por lámina), zonas pintadas por sesión.
+
+Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
+
+1. ✅ Colores automáticos según la imagen (sin tope de 48) y dificultad en lugar de colores y detalle.
+2. ⏳ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
+3. ⏳ APK con Capacitor, compilado en GitHub Actions; Android Studio solo para probar en el teléfono.
+4. ⏳ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
 
 ## Cómo trabajar en este repo
 

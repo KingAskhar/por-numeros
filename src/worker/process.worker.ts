@@ -11,7 +11,7 @@ ambito.onmessage = async (ev: MessageEvent<MensajeAlWorker>) => {
   const { id, imagen, opciones } = ev.data;
   try {
     const bmp = await createImageBitmap(imagen);
-    const { W, H } = dimensionesTrabajo(bmp.width, bmp.height, opciones.detalle);
+    const { W, H } = dimensionesTrabajo(bmp.width, bmp.height, opciones.dificultad);
     const lienzo = new OffscreenCanvas(W, H);
     const ctx = lienzo.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('OffscreenCanvas 2D no disponible');

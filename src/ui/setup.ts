@@ -1,4 +1,4 @@
-import { OPCIONES_POR_DEFECTO, type Detalle, type Opciones } from '../types';
+import { DIFICULTADES, OPCIONES_POR_DEFECTO, type Dificultad, type Opciones } from '../types';
 import { porId } from './dom';
 import { aviso } from './toast';
 
@@ -19,18 +19,10 @@ export function iniciarAjustes(alGenerar: AlGenerar): { reiniciar(): void } {
   const drop = porId('drop');
   const miniatura = porId<HTMLImageElement>('miniaturaFuente');
   const textoDrop = porId('textoDrop');
-  const colores = porId<HTMLInputElement>('colores');
-  const suavizado = porId<HTMLInputElement>('suavizado');
   const revelar = porId<HTMLInputElement>('revelar');
   const generar = porId<HTMLButtonElement>('btnGenerar');
   let elegida: ImagenElegida | null = null;
   let urlMiniatura = '';
-
-  const enlazarSalida = (input: HTMLInputElement, salida: string): void => {
-    input.addEventListener('input', () => (porId(salida).textContent = input.value));
-  };
-  enlazarSalida(colores, 'coloresOut');
-  enlazarSalida(suavizado, 'suavizadoOut');
 
   const textoInicial = 'Toca para elegir una imagen o arrástrala aquí';
 
@@ -79,14 +71,9 @@ export function iniciarAjustes(alGenerar: AlGenerar): { reiniciar(): void } {
 
   generar.addEventListener('click', () => {
     if (!elegida) return;
-    const detalle = (document.querySelector<HTMLInputElement>('input[name=detalle]:checked')?.value ??
-      'medio') as Detalle;
-    alGenerar(elegida, {
-      colores: Number(colores.value),
-      detalle,
-      suavizado: Number(suavizado.value),
-      revelarOriginal: revelar.checked,
-    });
+    const valor = document.querySelector<HTMLInputElement>('input[name=dificultad]:checked')?.value;
+    const dificultad = DIFICULTADES.includes(valor as Dificultad) ? (valor as Dificultad) : 'media';
+    alGenerar(elegida, { dificultad, revelarOriginal: revelar.checked });
   });
 
   return {
@@ -97,10 +84,10 @@ export function iniciarAjustes(alGenerar: AlGenerar): { reiniciar(): void } {
       miniatura.removeAttribute('src');
       textoDrop.textContent = textoInicial;
       generar.disabled = true;
-      colores.value = String(OPCIONES_POR_DEFECTO.colores);
-      suavizado.value = String(OPCIONES_POR_DEFECTO.suavizado);
-      porId('coloresOut').textContent = colores.value;
-      porId('suavizadoOut').textContent = suavizado.value;
+      const porDefecto = document.querySelector<HTMLInputElement>(
+        `input[name=dificultad][value=${OPCIONES_POR_DEFECTO.dificultad}]`,
+      );
+      if (porDefecto) porDefecto.checked = true;
     },
   };
 }

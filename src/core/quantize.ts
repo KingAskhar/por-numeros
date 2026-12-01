@@ -10,9 +10,15 @@ export interface Centros {
 }
 
 /** k-means++ en espacio Lab sobre una muestra de píxeles. Determinista dado `rng`. */
-export function kmeans(lab: ImagenLab, n: number, k: number, rng: () => number): Centros {
+export function kmeans(
+  lab: ImagenLab,
+  n: number,
+  k: number,
+  rng: () => number,
+  muestraMax = MUESTRA_MAX,
+): Centros {
   const { L, A, B } = lab;
-  const S = Math.min(n, MUESTRA_MAX);
+  const S = Math.min(n, muestraMax);
   const idx = new Int32Array(S);
   for (let i = 0; i < S; i++) idx[i] = Math.floor(rng() * n);
 
@@ -125,33 +131,4 @@ export function asignar(lab: ImagenLab, n: number, centros: Centros): Int32Array
     etiqueta[p] = mejor;
   }
   return etiqueta;
-}
-
-/**
- * Une los centros que no se distinguen a simple vista (distancia Lab ΔE76 < `umbral`).
- * En imágenes planas (dibujos, logos) evita tener varios números para el «mismo» color.
- * Determinista: conserva el primer centro de cada grupo, en orden.
- */
-export function fusionarCentrosCercanos(centros: Centros, umbral: number): Centros {
-  const { cL, cA, cB } = centros;
-  const umbral2 = umbral * umbral;
-  const conservar: number[] = [];
-  for (let c = 0; c < cL.length; c++) {
-    let duplicado = false;
-    for (const q of conservar) {
-      const dl = cL[c] - cL[q];
-      const da = cA[c] - cA[q];
-      const db = cB[c] - cB[q];
-      if (dl * dl + da * da + db * db < umbral2) {
-        duplicado = true;
-        break;
-      }
-    }
-    if (!duplicado) conservar.push(c);
-  }
-  return {
-    cL: Float32Array.from(conservar, (c) => cL[c]),
-    cA: Float32Array.from(conservar, (c) => cA[c]),
-    cB: Float32Array.from(conservar, (c) => cB[c]),
-  };
 }
