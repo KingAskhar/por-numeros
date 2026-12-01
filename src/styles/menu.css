@@ -553,3 +553,49 @@ a.primary {
   display: grid;
   gap: 8px;
 }
+
+/* ---------- biblioteca y dibujo del día ---------- */
+.biblioteca-contenido {
+  max-width: 1080px;
+  margin-inline: auto;
+}
+.pestanas.desplazable {
+  display: flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pestanas.desplazable button {
+  white-space: nowrap;
+}
+.tarjeta-info-ancha {
+  padding-right: 12px;
+}
+.destacados {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.destacados .continuar {
+  margin-bottom: 0;
+}
+.continuar.dia img {
+  object-fit: cover;
+}
+.explorar {
+  text-align: center;
+  text-decoration: none;
+}
+.creditos {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.creditos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.creditos a {
+  color: var(--accent);
+}

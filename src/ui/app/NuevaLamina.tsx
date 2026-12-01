@@ -2,12 +2,17 @@ import { useEffect, useState } from 'preact/hooks';
 import { DIFICULTADES, type Dificultad, type Opciones } from '../../types';
 import { abrirImagen, type ImagenElegida } from '../imagen';
 import { esNativo } from '../nativo';
+import { cargarBiblioteca, urlBiblioteca } from './biblioteca-datos';
 import { cambiarPreferencias, usePreferencias } from '../preferencias';
 import { aviso } from '../toast';
 import { IconoAtras } from './componentes';
 import { DESCRIPCION_DIFICULTAD, NIVEL_DIFICULTAD, NOMBRE_DIFICULTAD } from './textos';
 
-export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones: Opciones) => void }) {
+export function NuevaLamina(props: {
+  alGenerar: (imagen: ImagenElegida, opciones: Opciones) => void;
+  /** obra de la biblioteca que se carga de entrada */
+  idObra?: string;
+}) {
   const prefs = usePreferencias();
   const [imagen, setImagen] = useState<ImagenElegida | null>(null);
   const [url, setUrl] = useState('');
@@ -19,6 +24,29 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
   const [lineas, setLineas] = useState(true);
 
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+
+  // Obra de la biblioteca: se carga sola y se nombra con su título.
+  useEffect(() => {
+    if (!props.idObra) return;
+    let vigente = true;
+    setAbriendo(true);
+    void cargarBiblioteca()
+      .then(async (obras) => {
+        const obra = obras.find((o) => o.id === props.idObra);
+        if (!obra) throw new Error('No se encontró esa obra');
+        const r = await fetch(urlBiblioteca(obra.archivo));
+        if (!r.ok) throw new Error('No se pudo abrir la obra');
+        const blob = await r.blob();
+        if (!vigente) return;
+        setImagen({ blob, nombre: obra.titulo });
+        setUrl(URL.createObjectURL(blob));
+      })
+      .catch((e: unknown) => aviso(e instanceof Error ? e.message : 'No se pudo abrir la obra'))
+      .finally(() => vigente && setAbriendo(false));
+    return () => {
+      vigente = false;
+    };
+  }, [props.idObra]);
 
   async function tomar(f: File | undefined): Promise<void> {
     if (!f) return;

@@ -7,7 +7,13 @@ import { VERSION_PIPELINE } from './core/pipeline';
 import { guardarProyecto, migrarDesdePrototipo, nuevoId, obtenerProyecto } from './storage/projects';
 import type { Etapa, Lamina, Opciones, Proyecto } from './types';
 import { cuadro, ocupado, porId } from './ui/dom';
-import { desmontarMenu, montarConfiguracion, montarInicio, montarNuevaLamina } from './ui/app/montar';
+import {
+  desmontarMenu,
+  montarBiblioteca,
+  montarConfiguracion,
+  montarInicio,
+  montarNuevaLamina,
+} from './ui/app/montar';
 import { abrirJuego, type Juego } from './ui/juego';
 import { conectarBotonAtras } from './ui/nativo';
 import { aplicarPreferencias } from './ui/preferencias';
@@ -144,7 +150,13 @@ function enrutar(): void {
   ocupado(false);
   const h = location.hash;
   const m = /^#\/lamina\/([\w-]+)$/.exec(h);
+  const obra = /^#\/nueva\/biblioteca\/([\w-]+)$/.exec(h);
   if (m) void irALamina(m[1]);
+  else if (obra)
+    void irAMenu(() =>
+      montarNuevaLamina((imagen, opciones) => void crearProyecto(imagen, opciones), obra[1]),
+    );
+  else if (h === '#/biblioteca') void irAMenu(montarBiblioteca);
   else if (h === '#/nueva')
     void irAMenu(() => montarNuevaLamina((imagen, opciones) => void crearProyecto(imagen, opciones)));
   else if (h === '#/configuracion') void irAMenu(montarConfiguracion);

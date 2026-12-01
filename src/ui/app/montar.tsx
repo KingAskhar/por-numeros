@@ -2,6 +2,7 @@ import { render } from 'preact';
 import type { Opciones } from '../../types';
 import { porId } from '../dom';
 import type { ImagenElegida } from '../imagen';
+import { Biblioteca } from './Biblioteca';
 import { Configuracion } from './Configuracion';
 import { Inicio } from './Inicio';
 import { NuevaLamina } from './NuevaLamina';
@@ -13,8 +14,15 @@ export function montarInicio(alEliminado: (id: string) => void): void {
   render(<Inicio alEliminado={alEliminado} />, raiz());
 }
 
-export function montarNuevaLamina(alGenerar: (imagen: ImagenElegida, opciones: Opciones) => void): void {
-  render(<NuevaLamina alGenerar={alGenerar} />, raiz());
+export function montarNuevaLamina(
+  alGenerar: (imagen: ImagenElegida, opciones: Opciones) => void,
+  idObra?: string,
+): void {
+  render(<NuevaLamina key={idObra ?? 'propia'} alGenerar={alGenerar} idObra={idObra} />, raiz());
+}
+
+export function montarBiblioteca(): void {
+  render(<Biblioteca />, raiz());
 }
 
 export function montarConfiguracion(): void {

@@ -6,6 +6,7 @@ import { usePreferencias } from '../preferencias';
 import { ACEPTA_COPIAS, importarArchivo } from '../copias';
 import { aviso } from '../toast';
 import { Anillo, Dialogo, IconoMas, IconoPapelera } from './componentes';
+import { cargarBiblioteca, dibujoDelDia, type ObraBiblioteca, urlBiblioteca } from './biblioteca-datos';
 import { Guia } from './Guia';
 import { NOMBRE_DIFICULTAD } from './textos';
 
@@ -78,6 +79,10 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
   const [proyectos, setProyectos] = useState<Proyecto[] | null>(null);
   const [pestana, setPestana] = useState<Pestana>('progreso');
   const [porEliminar, setPorEliminar] = useState<Proyecto | null>(null);
+  const [delDia, setDelDia] = useState<ObraBiblioteca | null>(null);
+  useEffect(() => {
+    void cargarBiblioteca().then((obras) => setDelDia(dibujoDelDia(obras, new Date())));
+  }, []);
 
   const cargar = (): void => {
     listarProyectos()
@@ -141,6 +146,22 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
             : `${enProgreso.length} en progreso · ${terminadas.length} ${terminadas.length === 1 ? 'terminada' : 'terminadas'}`}
         </p>
       </header>
+
+      {delDia && (
+        <div class="destacados">
+          <a class="continuar dia" href={`#/nueva/biblioteca/${delDia.id}`}>
+            <img src={urlBiblioteca(delDia.archivo)} alt="" />
+            <span class="continuar-texto">
+              <span class="continuar-etiqueta">Dibujo del día</span>
+              <strong>{delDia.titulo}</strong>
+              <span class="tarjeta-meta">{delDia.autor}</span>
+            </span>
+          </a>
+          <a class="ghost ancho explorar" href="#/biblioteca">
+            Explorar la biblioteca
+          </a>
+        </div>
+      )}
 
       {proyectos.length === 0 ? (
         <div class="vacio">
