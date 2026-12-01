@@ -2,7 +2,6 @@ import { clamp } from '../core/pipeline';
 import { movimientoReducido } from './movimiento';
 
 const UMBRAL_ARRASTRE = 6;
-const ESPERA_PINTAR_MS = 380;
 const MARGEN_AJUSTE = 32;
 const DURACION_TRANSICION_MS = 450;
 
@@ -11,14 +10,11 @@ const suave = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 
 export interface AccionesGesto {
   /** toque o clic sin arrastre, en coordenadas de cliente */
   alTocar(cx: number, cy: number): void;
-  /** al mantener pulsado: empieza el modo «pintar arrastrando» */
-  alIniciarPintura(cx: number, cy: number): void;
-  alPintarArrastrando(cx: number, cy: number): void;
 }
 
 /**
  * Zoom y desplazamiento del tablero con transformaciones CSS, más los gestos:
- * arrastre, pellizco, rueda, toque y mantener pulsado para pintar arrastrando.
+ * arrastre (mueve la imagen), pellizco, rueda y toque (pinta).
  */
 export class Viewport {
   s = 1;
@@ -150,9 +146,6 @@ export class Viewport {
     let arrastre: { x: number; y: number; tx: number; ty: number } | null = null;
     let pellizco: { d: number; s: number; cx: number; cy: number; tx: number; ty: number } | null = null;
     let movido = false;
-    let pintando = false;
-    let temporizador = 0;
-    const cancelarEspera = (): void => window.clearTimeout(temporizador);
 
     const abajo = (e: PointerEvent): void => {
       this.cancelarTransicion();
@@ -165,16 +158,7 @@ export class Viewport {
       if (puntos.size === 1) {
         arrastre = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty };
         movido = false;
-        pintando = false;
-        temporizador = window.setTimeout(() => {
-          if (movido || puntos.size !== 1) return;
-          pintando = true;
-          const p = [...puntos.values()][0];
-          acciones.alIniciarPintura(p.x, p.y);
-        }, ESPERA_PINTAR_MS);
       } else if (puntos.size === 2) {
-        cancelarEspera();
-        pintando = false;
         const [a, b] = [...puntos.values()];
         pellizco = {
           d: Math.hypot(a.x - b.x, a.y - b.y),
@@ -191,10 +175,6 @@ export class Viewport {
     const mover = (e: PointerEvent): void => {
       if (!puntos.has(e.pointerId)) return;
       puntos.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pintando) {
-        acciones.alPintarArrastrando(e.clientX, e.clientY);
-        return;
-      }
       if (puntos.size === 2 && pellizco) {
         const [a, b] = [...puntos.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -209,10 +189,7 @@ export class Viewport {
       } else if (puntos.size === 1 && arrastre) {
         const dx = e.clientX - arrastre.x;
         const dy = e.clientY - arrastre.y;
-        if (!movido && Math.hypot(dx, dy) > UMBRAL_ARRASTRE) {
-          movido = true;
-          cancelarEspera();
-        }
+        if (!movido && Math.hypot(dx, dy) > UMBRAL_ARRASTRE) movido = true;
         if (movido) {
           this.tx = arrastre.tx + dx;
           this.ty = arrastre.ty + dy;
@@ -225,8 +202,7 @@ export class Viewport {
       if (!puntos.has(e.pointerId)) return;
       const eraUno = puntos.size === 1;
       puntos.delete(e.pointerId);
-      cancelarEspera();
-      if (eraUno && !movido && !pintando && e.type === 'pointerup') acciones.alTocar(e.clientX, e.clientY);
+      if (eraUno && !movido && e.type === 'pointerup') acciones.alTocar(e.clientX, e.clientY);
       if (puntos.size < 2) pellizco = null;
       if (puntos.size === 1) {
         const p = [...puntos.values()][0];
@@ -235,7 +211,6 @@ export class Viewport {
       }
       if (puntos.size === 0) {
         arrastre = null;
-        pintando = false;
       }
     };
 
@@ -250,7 +225,6 @@ export class Viewport {
     el.addEventListener('pointercancel', fin);
     el.addEventListener('wheel', rueda, { passive: false });
     return () => {
-      cancelarEspera();
       el.removeEventListener('pointerdown', abajo);
       el.removeEventListener('pointermove', mover);
       el.removeEventListener('pointerup', fin);

@@ -9,7 +9,7 @@ Notas de la revisión de Happy Color (diciembre de 2026) y de lo que dicen sus u
 | Las zonas del color elegido se resaltan               | Gris `#CED5E1` en las zonas sin pintar del color seleccionado.                                         |
 | Pista (bombilla) que muestra zonas que se te pasaron  | Lupa: centra y acerca la siguiente zona pendiente, de mayor a menor, y la marca con un anillo animado. |
 | Los números aparecen al acercar                       | Capa de números a resolución de pantalla: siempre nítidos y ocultos si serían ilegibles.               |
-| Mantener pulsado y arrastrar para pintar varias zonas | Tras ~0,4 s quieto, el arrastre pinta las zonas del color elegido en vez de desplazar.                 |
+| Mantener pulsado y arrastrar para pintar varias zonas | Se probó y se quitó: el usuario prefiere solo tocar para pintar.                                       |
 | El color terminado desaparece de la paleta            | Los colores completos salen de la bandeja; se elige solo el siguiente incompleto.                      |
 | Animación del coloreado al terminar                   | «Ver cómo la pintaste»: repite el coloreado en el orden real (se omite con movimiento reducido).       |
 | «Mis obras» con miniaturas y progreso                 | Galería de inicio con miniatura del estado actual, porcentaje y tiempo invertido.                      |

@@ -22,8 +22,7 @@ const PASOS: Paso[] = [
   },
   {
     titulo: 'Toca para pintar',
-    texto:
-      'Elige un color abajo y toca las zonas con su número. Mantén pulsado y arrastra para pintar varias.',
+    texto: 'Elige un color abajo y toca las zonas con su número para pintarlas.',
     ilustracion: (
       <svg viewBox="0 0 120 90" aria-hidden="true">
         <rect x="10" y="10" width="100" height="70" rx="10" fill="#fff" stroke="#969FAF" />

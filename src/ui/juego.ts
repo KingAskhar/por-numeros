@@ -201,12 +201,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     pintar(z, cx, cy);
   }
 
-  function arrastrar(cx: number, cy: number): void {
-    if (vistaResultado || cancelarRepeticion) return;
-    const z = zonaEn(cx, cy);
-    if (z >= 0 && !rellenas[z] && lamina.colorDeZona[z] === seleccionado) pintar(z, cx, cy);
-  }
-
   /** Gasta una ayuda si quedan; si no, avisa y devuelve false. */
   function gastarAyuda(): boolean {
     if (ayudasUsadas >= AYUDAS_POR_DIBUJO) {
@@ -419,12 +413,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   // ---------- eventos ----------
   const quitarGestos = vista.conectarGestos({
     alTocar: tocar,
-    alIniciarPintura: (cx, cy) => {
-      if (vistaResultado) return;
-      vibrar(15);
-      arrastrar(cx, cy);
-    },
-    alPintarArrastrando: arrastrar,
   });
 
   porId('zMas').addEventListener('click', () => vista.zoomCentro(ZOOM_PASO), senal);

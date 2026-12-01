@@ -14,7 +14,7 @@ Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servid
 - Procesamiento en un **Web Worker**: la interfaz no se congela.
 - **Contornos vectoriales** suaves compartidos entre zonas vecinas (sin huecos ni costuras).
 - Números nítidos a cualquier zoom; los que serían ilegibles se ocultan hasta acercar.
-- Tocar para pintar, con el color expandiéndose desde el dedo; **mantener pulsado y arrastrar para pintar varias zonas** seguidas.
+- **Tocar para pintar**, con el color expandiéndose desde el dedo; deslizar mueve la imagen.
 - Sonidos suaves al pintar (se pueden apagar) y botón para **compartir la obra terminada**.
 - **Ayudas** (2 por dibujo, a elegir): buscar la zona pendiente más difícil de ver, **varita** (pinta todo un número) y **bomba** (pinta alrededor del dedo).
 - **Líneas del dibujo impresas**: los trazos oscuros de la imagen se ven desde el inicio, como en un libro para colorear.
