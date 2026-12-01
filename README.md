@@ -24,7 +24,7 @@ Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servid
 Necesitas [Node.js](https://nodejs.org/) 20 o superior y Git.
 
 ```bash
-git clone https://github.com/<tu-usuario>/por-numeros.git
+git clone https://github.com/KingAskhar/por-numeros.git
 cd por-numeros
 npm install
 npm run dev        # http://localhost:5173
@@ -49,7 +49,7 @@ La primera vez que corras `npm run test:e2e` en una máquina nueva, instala el n
 
 ```bash
 # la primera vez
-git clone https://github.com/<tu-usuario>/por-numeros.git
+git clone https://github.com/KingAskhar/por-numeros.git
 cd por-numeros
 npm install
 
