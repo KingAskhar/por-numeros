@@ -60,6 +60,12 @@ export function Configuracion() {
             alCambiar={(v) => cambiarPreferencias({ vibracion: v })}
           />
           <Interruptor
+            etiqueta="Sonidos"
+            descripcion="Un sonido corto y suave al pintar, al completar un color y al terminar."
+            activo={p.sonido}
+            alCambiar={(v) => cambiarPreferencias({ sonido: v })}
+          />
+          <Interruptor
             etiqueta="Animaciones"
             descripcion="Relleno que se expande, números que se desvanecen y transiciones."
             activo={p.animaciones}

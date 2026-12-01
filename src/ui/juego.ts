@@ -9,8 +9,9 @@ import type { Lamina, Proyecto } from '../types';
 import { celebrar, reproducir } from './celebracion';
 import { porId, vibrar } from './dom';
 import { guardarCopiaLamina } from './copias';
-import { guardarArchivo } from './nativo';
+import { compartirArchivo, guardarArchivo } from './nativo';
 import { Bandeja } from './palette';
+import { sonarColorCompleto, sonarError, sonarFin, sonarZona } from './sonido';
 import { preferencias } from './preferencias';
 import { aviso } from './toast';
 import { elegirDescarga, mostrarProgreso, type TipoDescarga } from './toolbar';
@@ -166,10 +167,12 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     programarGuardado();
     if (hechos[c] < lamina.totalPorColor[c]) {
       vibrar(VIBRACION_ZONA_MS);
+      sonarZona();
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       return;
     }
     vibrar(VIBRACION_COLOR_MS);
+    if (orden.length < R) sonarColorCompleto();
     if (orden.length === R) {
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       terminar();
@@ -192,6 +195,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     if (c !== seleccionado) {
       aviso(`Esa zona es el número ${c + 1}`);
       vibrar(40);
+      sonarError();
       return;
     }
     pintar(z, cx, cy);
@@ -368,9 +372,26 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     }
   }
 
+  /** Comparte la imagen terminada con el menú del sistema (o la descarga si no hay). */
+  async function compartirObra(): Promise<void> {
+    try {
+      const png = await resultadoPNG(lamina, revelar ? datos.fuente : null);
+      const minutos = Math.max(1, Math.round(tiempoMs / 60000));
+      await compartirArchivo(
+        png,
+        `${proyecto.nombre}.png`,
+        `Pinté «${proyecto.nombre}» en ${minutos} min con Por números`,
+      );
+    } catch (e) {
+      console.error('No se pudo compartir', e);
+      aviso('No se pudo compartir la imagen');
+    }
+  }
+
   function terminar(): void {
     void guardar(true);
     vista.ajustar();
+    sonarFin();
     celebrar({
       tiempoMs,
       zonas: R,
@@ -382,6 +403,9 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
           cancelarRepeticion = null;
           redibujar();
         });
+      },
+      alCompartir: () => {
+        if (!cerrado) void compartirObra();
       },
       alDescargar: () => {
         if (!cerrado) void descargarArchivo('resultado');
@@ -401,12 +425,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       arrastrar(cx, cy);
     },
     alPintarArrastrando: arrastrar,
-    // Deslizar desde una zona pendiente del color elegido pinta; desde cualquier otra, mueve la vista.
-    empiezaPintando: (cx, cy) => {
-      if (vistaResultado || cancelarRepeticion) return false;
-      const z = zonaEn(cx, cy);
-      return z >= 0 && !rellenas[z] && lamina.colorDeZona[z] === seleccionado;
-    },
   });
 
   porId('zMas').addEventListener('click', () => vista.zoomCentro(ZOOM_PASO), senal);

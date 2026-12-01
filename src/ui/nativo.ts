@@ -50,6 +50,36 @@ export async function guardarArchivo(blob: Blob, nombre: string): Promise<void> 
 }
 
 /**
+ * Comparte un archivo con el menú del sistema: en el APK, el de Android; en el navegador,
+ * `navigator.share` si puede compartir archivos; si no, lo descarga.
+ */
+export async function compartirArchivo(blob: Blob, nombre: string, texto: string): Promise<void> {
+  if (esNativo()) {
+    const { uri } = await Filesystem.writeFile({
+      path: nombre,
+      data: await aBase64(blob),
+      directory: Directory.Cache,
+    });
+    try {
+      await Share.share({ title: nombre, text: texto, files: [uri] });
+    } catch (e) {
+      if (!/cancel/i.test(String(e))) throw e;
+    }
+    return;
+  }
+  const archivo = new File([blob], nombre, { type: blob.type });
+  if (navigator.canShare?.({ files: [archivo] })) {
+    try {
+      await navigator.share({ files: [archivo], text: texto });
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') throw e;
+    }
+    return;
+  }
+  descargar(blob, nombre);
+}
+
+/**
  * Botón «atrás» de Android: cierra el diálogo abierto, vuelve a la pantalla anterior o,
  * desde el inicio, sale de la app.
  */

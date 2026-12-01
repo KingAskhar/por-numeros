@@ -4,6 +4,7 @@ export type Tema = 'sistema' | 'claro' | 'oscuro';
 
 export interface Preferencias {
   vibracion: boolean;
+  sonido: boolean;
   animaciones: boolean;
   tema: Tema;
   /** gris más oscuro para las zonas del color elegido (útil con muchos colores parecidos) */
@@ -15,6 +16,7 @@ export interface Preferencias {
 
 export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
   vibracion: true,
+  sonido: true,
   animaciones: true,
   tema: 'sistema',
   resaltadoFuerte: false,
@@ -37,6 +39,7 @@ export function leerPreferencias(): Preferencias {
   const booleano = (v: unknown, def: boolean): boolean => (typeof v === 'boolean' ? v : def);
   return {
     vibracion: booleano(crudo.vibracion, d.vibracion),
+    sonido: booleano(crudo.sonido, d.sonido),
     animaciones: booleano(crudo.animaciones, d.animaciones),
     tema: TEMAS.includes(crudo.tema as Tema) ? (crudo.tema as Tema) : d.tema,
     resaltadoFuerte: booleano(crudo.resaltadoFuerte, d.resaltadoFuerte),

@@ -7,6 +7,7 @@ export interface OpcionesFin {
   tiempoMs: number;
   zonas: number;
   alRepetir(): void;
+  alCompartir(): void;
   alDescargar(): void;
   alGaleria(): void;
 }
@@ -20,6 +21,7 @@ export function celebrar(o: OpcionesFin): void {
     'close',
     () => {
       if (dlg.returnValue === 'repetir') o.alRepetir();
+      else if (dlg.returnValue === 'compartir') o.alCompartir();
       else if (dlg.returnValue === 'descargar') o.alDescargar();
       else if (dlg.returnValue === 'galeria') o.alGaleria();
     },
