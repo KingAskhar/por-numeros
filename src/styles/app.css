@@ -572,3 +572,16 @@ input[type='range'] {
     animation-duration: 2.4s;
   }
 }
+
+/* ---------- teléfonos: la barra de juego no cabe con el nombre completo ---------- */
+@media (max-width: 560px) {
+  body:has(#accionesJuego:not([hidden])) .brand span {
+    display: none;
+  }
+  #accionesJuego .ghost {
+    padding: 7px 11px;
+  }
+  .bar {
+    gap: 8px;
+  }
+}

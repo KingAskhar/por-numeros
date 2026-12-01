@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { DIFICULTADES, type Dificultad, type Opciones } from '../../types';
 import { abrirImagen, type ImagenElegida } from '../imagen';
+import { esNativo } from '../nativo';
 import { cambiarPreferencias, usePreferencias } from '../preferencias';
 import { aviso } from '../toast';
 import { IconoAtras } from './componentes';
@@ -72,7 +73,9 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
               ? 'Abriendo imagen…'
               : imagen
                 ? 'Toca para cambiar la imagen'
-                : 'Toca para elegir una imagen o arrástrala aquí'}
+                : esNativo()
+                  ? 'Toca para elegir una imagen'
+                  : 'Toca para elegir una imagen o arrástrala aquí'}
           </span>
         </label>
 

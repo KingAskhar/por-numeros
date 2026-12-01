@@ -2,3 +2,5 @@ dist
 node_modules
 prototipo
 package-lock.json
+android
+.pruebas

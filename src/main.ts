@@ -1,3 +1,5 @@
+// Fuente incluida en la app (licencia OFL): funciona sin internet, también en el APK.
+import '@fontsource-variable/bricolage-grotesque';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/menu.css';
@@ -7,6 +9,7 @@ import type { Etapa, Lamina, Opciones, Proyecto } from './types';
 import { cuadro, ocupado, porId } from './ui/dom';
 import { desmontarMenu, montarConfiguracion, montarInicio, montarNuevaLamina } from './ui/app/montar';
 import { abrirJuego, type Juego } from './ui/juego';
+import { conectarBotonAtras } from './ui/nativo';
 import { aplicarPreferencias } from './ui/preferencias';
 import { aviso } from './ui/toast';
 import { mostrarPantalla } from './ui/toolbar';
@@ -149,6 +152,7 @@ function enrutar(): void {
 }
 
 aplicarPreferencias();
+conectarBotonAtras();
 window.addEventListener('hashchange', enrutar);
 window.addEventListener('pagehide', () => void cerrarJuego());
 // Al volver desde la caché de navegación (bfcache) el juego ya se cerró: se vuelve a abrir.

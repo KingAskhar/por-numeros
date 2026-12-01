@@ -1,12 +1,13 @@
 import { AnimadorRelleno } from '../render/animacion';
 import { COLOR_RESALTE, COLOR_RESALTE_FUERTE, Tablero, type EstadoTablero } from '../render/board';
-import { descargar, laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
+import { laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
 import { CapaNumeros } from '../render/numeros';
 import { Viewport } from '../render/viewport';
 import { actualizarProgreso, type CambiosProgreso } from '../storage/projects';
 import type { Lamina, Proyecto } from '../types';
 import { celebrar, reproducir } from './celebracion';
 import { porId, vibrar } from './dom';
+import { guardarArchivo } from './nativo';
 import { Bandeja } from './palette';
 import { preferencias } from './preferencias';
 import { aviso } from './toast';
@@ -259,9 +260,12 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
         .replace(/^-|-$/g, '')
         .toLowerCase() || 'lamina';
     try {
-      if (tipo === 'svg') descargar(laminaSVG(lamina, proyecto.nombre), `${base}-lamina.svg`);
-      else if (tipo === 'lamina') descargar(await laminaPNG(lamina), `${base}-lamina.png`);
-      else descargar(await resultadoPNG(lamina, revelar ? datos.fuente : null), `${base}-resultado.png`);
+      if (tipo === 'svg') await guardarArchivo(laminaSVG(lamina, proyecto.nombre), `${base}-lamina.svg`);
+      else if (tipo === 'lamina') await guardarArchivo(await laminaPNG(lamina), `${base}-lamina.png`);
+      else {
+        const png = await resultadoPNG(lamina, revelar ? datos.fuente : null);
+        await guardarArchivo(png, `${base}-resultado.png`);
+      }
     } catch (e) {
       console.error('No se pudo exportar', e);
       aviso('No se pudo crear el archivo');

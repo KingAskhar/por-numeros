@@ -48,6 +48,21 @@ npm run format     # Prettier
 
 La primera vez que corras `npm run test:e2e` en una máquina nueva, instala el navegador de Playwright con `npx playwright install chromium`.
 
+## App de Android (APK)
+
+La app de Android usa [Capacitor](https://capacitorjs.com/): empaqueta la misma app web dentro de una app nativa, con vibración, menú de compartir para guardar las imágenes y el botón atrás del teléfono.
+
+**Descargar el APK sin compilar nada:** cada vez que se sube un cambio a `main`, GitHub Actions compila el APK. Ve a la pestaña **Actions → APK de Android**, abre la última ejecución y descarga el artefacto `por-numeros-apk`. Al publicar una etiqueta (`git tag v1.0.0 && git push --tags`), el APK también queda en **Releases**, listo para descargar desde el teléfono. Para instalarlo, Android pide permitir «instalar apps desconocidas» para el navegador o el gestor de archivos.
+
+**Compilarlo en tu computadora** (necesitas [Android Studio](https://developer.android.com/studio)):
+
+```bash
+npm run android:sync     # compila la web y la copia al proyecto Android
+npm run android:abrir    # abre el proyecto en Android Studio (▶ para instalar en el teléfono)
+```
+
+Con el teléfono conectado por USB y la depuración USB activada, Android Studio lo instala directamente. El APK de depuración queda en `android/app/build/outputs/apk/debug/app-debug.apk`.
+
 ## Continuar el trabajo en otra computadora
 
 ```bash

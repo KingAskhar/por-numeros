@@ -1,3 +1,4 @@
+import { vibrarDispositivo } from './nativo';
 import { movimientoReducido } from '../render/movimiento';
 import { preferencias } from './preferencias';
 /** Busca un elemento por id y falla con un mensaje claro si no existe. */
@@ -18,7 +19,7 @@ export function ocupado(visible: boolean, texto?: string): void {
 export const prefiereMenosMovimiento = movimientoReducido;
 
 export function vibrar(ms: number): void {
-  if (preferencias().vibracion && 'vibrate' in navigator) navigator.vibrate(ms);
+  if (preferencias().vibracion) vibrarDispositivo(ms);
 }
 
 export function formatoDuracion(ms: number): string {

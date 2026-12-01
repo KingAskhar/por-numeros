@@ -4,7 +4,8 @@ import { COLOR_NUMERO } from './board';
 import type { Viewport } from './viewport';
 import { movimientoReducido } from './movimiento';
 
-export const FUENTE = '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
+export const FUENTE =
+  '"Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
 
 /** Tamaño de letra del número de una zona, en píxeles de trabajo (0.9–6). */
 export function tamanoNumero(l: Lamina, z: number): number {

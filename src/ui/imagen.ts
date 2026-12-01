@@ -36,7 +36,14 @@ export function nombreLegible(archivo: string): string {
     .replace(/\.[^.]+$/, '')
     .replace(/[_-]+/g, ' ')
     .trim();
-  return base ? base.slice(0, 60) : 'Lámina sin nombre';
+  // El selector de fotos de Android entrega nombres como «33» o «IMG_2041»: sin letras útiles,
+  // mejor un nombre con la fecha.
+  const util = base.replace(/^(img|image|dsc|pxl|photo|screenshot)\s*/i, '');
+  if (!/\p{L}/u.test(util)) {
+    const fecha = new Date().toLocaleDateString('es', { day: 'numeric', month: 'short' });
+    return `Lámina del ${fecha}`;
+  }
+  return base.slice(0, 60);
 }
 
 /** Decodifica y reduce la imagen a JPEG con lado mayor ≤ 1920 px sobre fondo blanco. */

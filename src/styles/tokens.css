@@ -9,7 +9,9 @@
   --danger: #c23b2a;
   --radio: 14px;
   --sombra: 0 10px 30px rgb(20 25 40 / 0.18);
-  --fuente: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fuente:
+    'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
 

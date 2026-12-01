@@ -219,7 +219,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 
 1. ✅ Colores automáticos según la imagen (sin tope de 48) y dificultad en lugar de colores y detalle.
 2. ✅ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
-3. ⏳ APK con Capacitor, compilado en GitHub Actions; Android Studio solo para probar en el teléfono.
+3. ✅ APK con Capacitor 9 (`android/`), compilado también en GitHub Actions. Plugins: app (botón atrás), haptics, filesystem + share (guardar archivos). Tras cambiar la web: `npm run android:sync`.
 4. ✅ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
 5. ✅ Números agrupados: zonas grandes divididas y cada número concentrado en una parte de la imagen (sin avisos ni encuadres automáticos).
 
