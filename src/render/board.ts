@@ -5,6 +5,8 @@ import { caminoCadena, caminoZona, type Rect, rectDeZona, rectsSeCruzan, rectUni
 export type Modo = 'juego' | 'resultado' | 'lamina';
 
 export const COLOR_RESALTE = '#CED5E1';
+/** Resaltado fuerte, para láminas con muchos colores parecidos. */
+export const COLOR_RESALTE_FUERTE = '#A9B4C6';
 export const COLOR_LINEA = '#969FAF';
 export const COLOR_NUMERO = '#454D5E';
 
@@ -30,8 +32,15 @@ export class Tablero {
   private readonly revelar: boolean;
   private readonly colores: string[];
   private readonly caminos: (Path2D | null)[];
+  private readonly resalte: string;
 
-  constructor(canvas: HTMLCanvasElement, lamina: Lamina, fuente: CanvasImageSource | null) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    lamina: Lamina,
+    fuente: CanvasImageSource | null,
+    resalte: string = COLOR_RESALTE,
+  ) {
+    this.resalte = resalte;
     this.canvas = canvas;
     this.lamina = lamina;
     const K = lamina.escala;
@@ -97,7 +106,7 @@ export class Tablero {
         if (this.revelar) continue;
         color = this.colores[colorDeZona[z]];
       } else {
-        color = modo === 'juego' && colorDeZona[z] === seleccionado ? COLOR_RESALTE : '#FFFFFF';
+        color = modo === 'juego' && colorDeZona[z] === seleccionado ? this.resalte : '#FFFFFF';
       }
       const c = this.camino(z);
       ctx.fillStyle = color;

@@ -11,7 +11,7 @@ El prototipo funcional está en `prototipo/por-numeros.html`: un solo archivo co
 ## Stack
 
 - Vite 5 + TypeScript 5 en modo `strict`
-- Sin framework de UI: DOM nativo con módulos pequeños. Si la UI crece mucho, se evaluará Preact, pero no se agrega sin preguntar.
+- Preact (con JSX, sin el plugin de Vite) para las pantallas de menú en `src/ui/app/`: inicio, nueva lámina, configuración y guía. El tablero de juego (`ui/juego.ts`, `render/`) sigue en DOM nativo y canvas.
 - Web Worker para todo el procesamiento de imagen
 - IndexedDB (con la librería `idb`) para guardar láminas y progreso
 - Vitest para pruebas unitarias, Playwright para una prueba de humo end-to-end
@@ -40,6 +40,7 @@ src/
   core/                   # lógica pura, sin DOM; se ejecuta en el worker
     color.ts              # sRGB ↔ lineal ↔ CIELAB, tablas precalculadas
     quantize.ts           # k-means++ en espacio Lab, RNG con semilla
+    autocolor.ts          # colores automáticos: fusión por ΔE2000
     filters.ts            # filtro de mayoría, suavizado con preservación de bordes
     regions.ts            # componentes conexas, fusión de zonas pequeñas y delgadas
     distance.ts           # transformada de distancia (chamfer 3-4 o euclidiana exacta)
@@ -48,19 +49,29 @@ src/
     pipeline.ts           # orquesta todo: imagen → Lámina
     rng.ts                # mulberry32
   worker/
-    process.worker.ts     # recibe ImageData + opciones, devuelve Lámina (transferables)
+    process.worker.ts     # recibe la imagen + opciones, devuelve Lámina (transferables)
+    cliente.ts            # llama al worker desde la interfaz
   render/
-    board.ts              # dibuja la lámina en canvas
-    viewport.ts           # zoom, desplazamiento, pellizco, rueda
-    export.ts             # PNG de lámina, PNG del resultado, SVG (fase 2)
+    board.ts              # dibuja la lámina en canvas (relleno vectorial, repintado por bbox)
+    animacion.ts          # relleno circular animado desde el toque
+    numeros.ts            # capa de números nítida según el zoom
+    viewport.ts           # zoom, desplazamiento, pellizco, rueda, pintar arrastrando
+    geometria.ts          # rectángulos y trazado de zonas/cadenas
+    movimiento.ts         # ¿animaciones reducidas? (sistema o ajuste de la app)
+    export.ts             # PNG de lámina, PNG del resultado, SVG
   ui/
-    setup.ts              # pantalla de carga y ajustes
+    app/                  # pantallas de menú en Preact: Inicio, NuevaLamina, Configuracion, Guia
+    juego.ts              # pantalla de juego (DOM nativo)
     palette.ts            # bandeja de colores con progreso
+    celebracion.ts        # diálogo final y repetición
+    imagen.ts             # abrir y normalizar la imagen elegida
+    preferencias.ts       # preferencias en memoria + hook de Preact
     toolbar.ts
     toast.ts
   storage/
     db.ts                 # esquema IndexedDB y migraciones
     projects.ts           # CRUD de láminas y progreso
+    preferencias.ts       # preferencias del dispositivo (localStorage)
   types.ts                # tipos compartidos
   styles/
     tokens.css            # colores, tipografía, espaciado (claro y oscuro)
@@ -204,7 +215,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 1. ✅ Colores automáticos según la imagen (sin tope de 48) y dificultad en lugar de colores y detalle.
 2. ✅ Animación de pintado (expansión circular desde el toque) y bandeja pensada para 150+ colores.
 3. ⏳ APK con Capacitor, compilado en GitHub Actions; Android Studio solo para probar en el teléfono.
-4. ⏳ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
+4. ✅ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
 
 ## Cómo trabajar en este repo
 

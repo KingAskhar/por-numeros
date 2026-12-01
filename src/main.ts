@@ -1,19 +1,13 @@
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/menu.css';
 import { VERSION_PIPELINE } from './core/pipeline';
-import {
-  eliminarProyecto,
-  guardarProyecto,
-  listarProyectos,
-  migrarDesdePrototipo,
-  nuevoId,
-  obtenerProyecto,
-} from './storage/projects';
+import { guardarProyecto, migrarDesdePrototipo, nuevoId, obtenerProyecto } from './storage/projects';
 import type { Etapa, Lamina, Opciones, Proyecto } from './types';
 import { cuadro, ocupado, porId } from './ui/dom';
-import { pintarGaleria } from './ui/gallery';
+import { desmontarMenu, montarConfiguracion, montarInicio, montarNuevaLamina } from './ui/app/montar';
 import { abrirJuego, type Juego } from './ui/juego';
-import { iniciarAjustes } from './ui/setup';
+import { aplicarPreferencias } from './ui/preferencias';
 import { aviso } from './ui/toast';
 import { mostrarPantalla } from './ui/toolbar';
 import { procesarEnWorker } from './worker/cliente';
@@ -50,37 +44,19 @@ function turnoActual(): () => boolean {
   return () => turno === navegacion;
 }
 
-async function irAGaleria(): Promise<void> {
+/** Pantallas de menú (Preact): inicio, nueva lámina y configuración. */
+async function irAMenu(montar: () => void): Promise<void> {
   const vigente = turnoActual();
   await cerrarJuego();
   if (!vigente()) return;
-  mostrarPantalla('galeria');
-  try {
-    const proyectos = await listarProyectos();
-    if (!vigente()) return;
-    pintarGaleria(proyectos, {
-      alAbrir: (id) => (location.hash = `#/lamina/${id}`),
-      alEliminar: async (p) => {
-        if (!confirm(`¿Eliminar «${p.nombre}»? Se perderá su progreso y no se puede deshacer.`)) return;
-        await eliminarProyecto(p.id);
-        if (cache?.clave.startsWith(p.id)) cache = null;
-        aviso('Lámina eliminada');
-        enrutar();
-      },
-    });
-  } catch (e) {
-    console.error('No se pudo leer la galería', e);
-    aviso('No se pudieron cargar tus láminas');
-  }
+  mostrarPantalla('menu');
+  montar();
+  porId('pantallas').scrollTop = 0; // cada pantalla empieza arriba
 }
 
-async function irAAjustes(): Promise<void> {
-  const vigente = turnoActual();
-  await cerrarJuego();
-  if (!vigente()) return;
-  ajustes.reiniciar();
-  mostrarPantalla('ajustes');
-}
+const alEliminado = (id: string): void => {
+  if (cache?.clave.startsWith(id)) cache = null;
+};
 
 async function irALamina(id: string): Promise<void> {
   const vigente = turnoActual();
@@ -101,6 +77,7 @@ async function irALamina(id: string): Promise<void> {
     return;
   }
   if (!vigente()) return;
+  desmontarMenu();
   mostrarPantalla('juego');
   porId<HTMLCanvasElement>('tablero').width = 0; // no mostrar la lámina anterior mientras carga
   ocupado(true, TEXTO_ETAPA.preparando);
@@ -165,13 +142,13 @@ function enrutar(): void {
   const h = location.hash;
   const m = /^#\/lamina\/([\w-]+)$/.exec(h);
   if (m) void irALamina(m[1]);
-  else if (h === '#/nueva') void irAAjustes();
-  else void irAGaleria();
+  else if (h === '#/nueva')
+    void irAMenu(() => montarNuevaLamina((imagen, opciones) => void crearProyecto(imagen, opciones)));
+  else if (h === '#/configuracion') void irAMenu(montarConfiguracion);
+  else void irAMenu(() => montarInicio(alEliminado));
 }
 
-const ajustes = iniciarAjustes((imagen, opciones) => void crearProyecto(imagen, opciones));
-porId('btnNueva').addEventListener('click', () => (location.hash = '#/nueva'));
-porId('btnPrimera').addEventListener('click', () => (location.hash = '#/nueva'));
+aplicarPreferencias();
 window.addEventListener('hashchange', enrutar);
 window.addEventListener('pagehide', () => void cerrarJuego());
 // Al volver desde la caché de navegación (bfcache) el juego ya se cerró: se vuelve a abrir.

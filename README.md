@@ -8,12 +8,13 @@ Proyecto personal y de portafolio. Funciona 100 % en el navegador: no hay servid
 
 ## Funciones
 
-- Galería **«Mis láminas»** con miniatura, porcentaje y tiempo de cada lámina (guardadas en IndexedDB).
-- Ajustes: colores (6–48), detalle (bajo a máximo), suavizado y modo «pintar con la imagen original».
+- Inicio **«Mis láminas»** con tarjeta «Continuar», pestañas En progreso / Terminadas y anillo de progreso (guardadas en IndexedDB).
+- **Colores automáticos**: la app calcula cuántos colores necesita cada imagen (hasta 150 o más); tú eliges la dificultad.
+- Configuración: vibración, animaciones, resaltado fuerte y tema claro u oscuro. Guía breve la primera vez.
 - Procesamiento en un **Web Worker**: la interfaz no se congela.
 - **Contornos vectoriales** suaves compartidos entre zonas vecinas (sin huecos ni costuras).
 - Números nítidos a cualquier zoom; los que serían ilegibles se ocultan hasta acercar.
-- Tocar para pintar, **mantener pulsado y arrastrar para pintar varias zonas** seguidas.
+- Tocar para pintar, con el color expandiéndose desde el dedo; **mantener pulsado y arrastrar para pintar varias zonas** seguidas.
 - Lupa: lleva a la siguiente zona pendiente del color elegido y la marca con un anillo.
 - Los colores terminados salen de la bandeja; al completar uno se elige el siguiente.
 - Al terminar: resumen, **repetición animada** de cómo la pintaste y descarga.

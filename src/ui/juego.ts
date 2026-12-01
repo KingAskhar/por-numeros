@@ -1,5 +1,5 @@
 import { AnimadorRelleno } from '../render/animacion';
-import { Tablero, type EstadoTablero } from '../render/board';
+import { COLOR_RESALTE, COLOR_RESALTE_FUERTE, Tablero, type EstadoTablero } from '../render/board';
 import { descargar, laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
 import { CapaNumeros } from '../render/numeros';
 import { Viewport } from '../render/viewport';
@@ -8,6 +8,7 @@ import type { Lamina, Proyecto } from '../types';
 import { celebrar, reproducir } from './celebracion';
 import { porId, vibrar } from './dom';
 import { Bandeja } from './palette';
+import { preferencias } from './preferencias';
 import { aviso } from './toast';
 import { elegirDescarga, mostrarProgreso } from './toolbar';
 
@@ -66,7 +67,12 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   const canvas = porId<HTMLCanvasElement>('tablero');
   const contenedor = porId('viewport');
   const revelar = proyecto.opciones.revelarOriginal && datos.fuente !== null;
-  const tablero = new Tablero(canvas, lamina, revelar ? datos.fuente : null);
+  const tablero = new Tablero(
+    canvas,
+    lamina,
+    revelar ? datos.fuente : null,
+    preferencias().resaltadoFuerte ? COLOR_RESALTE_FUERTE : COLOR_RESALTE,
+  );
   const vista = new Viewport(contenedor, canvas, () => numeros.pedir());
   const numeros = new CapaNumeros(porId('capaNumeros'), vista);
   numeros.lamina = lamina;

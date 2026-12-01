@@ -1,15 +1,14 @@
 import { porId } from './dom';
 
-export type Pantalla = 'galeria' | 'ajustes' | 'juego';
+export type Pantalla = 'menu' | 'juego';
 
-/** Muestra una pantalla y las acciones de la barra que le corresponden. */
+/** Muestra el menú (pantallas de Preact) o el tablero, y las acciones de la barra que corresponden. */
 export function mostrarPantalla(p: Pantalla): void {
-  porId('galeria').hidden = p !== 'galeria';
-  porId('ajustes').hidden = p !== 'ajustes';
+  porId('pantallas').hidden = p !== 'menu';
   porId('juego').hidden = p !== 'juego';
   porId('bandeja').hidden = p !== 'juego';
   porId('accionesJuego').hidden = p !== 'juego';
-  porId('accionesGaleria').hidden = p !== 'galeria';
+  porId('accionesGaleria').hidden = p !== 'menu';
 }
 
 export function mostrarProgreso(porcentaje: number): void {

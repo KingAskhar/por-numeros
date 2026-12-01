@@ -1,5 +1,6 @@
 import type { EstadoTablero, Tablero } from './board';
 import { type Rect, rectDeZona, rectUnion } from './geometria';
+import { movimientoReducido } from './movimiento';
 
 const DURACION_MS = 380;
 
@@ -30,7 +31,7 @@ export class AnimadorRelleno {
 
   /** Empieza a rellenar la zona `z` desde (cx, cy), en píxeles de trabajo. */
   iniciar(z: number, cx: number, cy: number): void {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (movimientoReducido()) {
       this.tablero.dibujarZonas([z], this.estado());
       return;
     }

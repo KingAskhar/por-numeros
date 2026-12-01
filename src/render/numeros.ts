@@ -2,6 +2,7 @@ import { clamp } from '../core/pipeline';
 import type { Lamina } from '../types';
 import { COLOR_NUMERO } from './board';
 import type { Viewport } from './viewport';
+import { movimientoReducido } from './movimiento';
 
 export const FUENTE = '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif';
 
@@ -86,7 +87,7 @@ export class CapaNumeros {
 
   /** El número de la zona se agranda y se desvanece en vez de desaparecer de golpe. */
   desvanecer(z: number): void {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (movimientoReducido()) {
       this.pedir();
       return;
     }
@@ -155,7 +156,7 @@ export class CapaNumeros {
   }
 
   private dibujarAnillo(l: Lamina, z: number, escala: number): void {
-    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducido = movimientoReducido();
     const t = reducido ? 0 : (performance.now() % 900) / 900;
     const cx = this.vista.tx + (l.etiquetas.x[z] + 0.5) * escala;
     const cy = this.vista.ty + (l.etiquetas.y[z] + 0.5) * escala;

@@ -44,7 +44,10 @@ async function tocarFranja(page: Page, i: number): Promise<void> {
 test('generar, pintar bien y mal, recargar y conservar el progreso', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Mis láminas' })).toBeVisible();
-  await page.getByRole('button', { name: 'Crear mi primera lámina' }).click();
+  // La primera vez aparece la guía; se cierra y no vuelve a salir.
+  await expect(page.getByRole('heading', { name: 'Elige una foto' })).toBeVisible();
+  await page.getByRole('button', { name: 'Saltar' }).click();
+  await page.getByRole('link', { name: 'Crear mi primera lámina' }).click();
 
   await page.locator('#archivo').setInputFiles({
     name: 'franjas.bmp',

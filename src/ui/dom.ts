@@ -1,3 +1,5 @@
+import { movimientoReducido } from '../render/movimiento';
+import { preferencias } from './preferencias';
 /** Busca un elemento por id y falla con un mensaje claro si no existe. */
 export function porId<T extends HTMLElement = HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -13,11 +15,10 @@ export function ocupado(visible: boolean, texto?: string): void {
   if (texto) porId('textoOcupado').textContent = texto;
 }
 
-export const prefiereMenosMovimiento = (): boolean =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const prefiereMenosMovimiento = movimientoReducido;
 
 export function vibrar(ms: number): void {
-  if ('vibrate' in navigator) navigator.vibrate(ms);
+  if (preferencias().vibracion && 'vibrate' in navigator) navigator.vibrate(ms);
 }
 
 export function formatoDuracion(ms: number): string {
