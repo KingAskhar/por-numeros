@@ -16,6 +16,7 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
   const [dificultad, setDificultad] = useState<Dificultad>(prefs.dificultad);
   const [revelar, setRevelar] = useState(true);
   const [porBloques, setPorBloques] = useState(true);
+  const [lineas, setLineas] = useState(true);
 
   useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
 
@@ -36,7 +37,7 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
   function generar(): void {
     if (!imagen) return;
     cambiarPreferencias({ dificultad });
-    props.alGenerar(imagen, { dificultad, revelarOriginal: revelar, porBloques });
+    props.alGenerar(imagen, { dificultad, revelarOriginal: revelar, porBloques, lineasImpresas: lineas });
   }
 
   return (
@@ -108,6 +109,16 @@ export function NuevaLamina(props: { alGenerar: (imagen: ImagenElegida, opciones
             <br />
             Al tocar una zona aparece la imagen real en lugar del color plano, así al terminar queda idéntica
             a la original.
+          </span>
+        </label>
+
+        <label class="check">
+          <input type="checkbox" checked={lineas} onChange={(e) => setLineas(e.currentTarget.checked)} />
+          <span>
+            <strong>Líneas del dibujo</strong>
+            <br />
+            Los trazos oscuros de la imagen se ven desde el principio, como en un libro para colorear, y tú
+            solo pones los colores. Ideal para dibujos e ilustraciones.
           </span>
         </label>
 

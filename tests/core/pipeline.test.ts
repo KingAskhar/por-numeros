@@ -8,6 +8,7 @@ const opc = (o: Partial<Opciones> = {}): Opciones => ({
   dificultad: 'facil',
   revelarOriginal: true,
   porBloques: true,
+  lineasImpresas: true,
   ...o,
 });
 

@@ -19,6 +19,7 @@ export function normalizarOpciones(crudo: unknown): Opciones {
     dificultad,
     revelarOriginal: (o.revelarOriginal ?? o.reveal) !== false,
     porBloques: o.porBloques !== false,
+    lineasImpresas: o.lineasImpresas !== false,
   };
 }
 

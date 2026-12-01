@@ -9,7 +9,7 @@ const proyecto = (o: Partial<Proyecto> = {}): Proyecto => ({
   actualizado: 1_700_000_500_000,
   imagenFuente: new Blob([new Uint8Array([255, 216, 255, 1, 2, 3])], { type: 'image/jpeg' }),
   miniatura: new Blob([new Uint8Array([255, 216, 255, 9])], { type: 'image/jpeg' }),
-  opciones: { dificultad: 'dificil', revelarOriginal: false, porBloques: true },
+  opciones: { dificultad: 'dificil', revelarOriginal: false, porBloques: true, lineasImpresas: true },
   rellenas: Uint8Array.from([1, 0, 1, 1, 0]),
   orden: Int32Array.from([0, 2, 3]),
   versionPipeline: 4,

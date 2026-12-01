@@ -141,6 +141,7 @@ Pasos, en este orden:
 2. Suavizado con filtro bilateral (preserva bordes), con el radio que indica la dificultad.
 3. Convertir a CIELAB.
 4. Colores automáticos (`autocolor.ts`): k-means++ con 240 tonos sobre una muestra de 24 000 píxeles; luego se unen de a pares los más parecidos mientras su ΔE2000 sea menor al umbral (promedio ponderado por superficie) y se absorben los colores con menos superficie que la fracción mínima. Asignar todos los píxeles al centro más cercano.
+   4b. Líneas del dibujo (`tinta.ts`, opción `lineasImpresas`, por defecto activa): los píxeles con L* < 32 que forman trazos delgados (radio ≤ 2,2 px) no son zonas; toman la etiqueta del vecino más cercano y se dibujan encima como líneas impresas.
 5. Dos pasadas de filtro de mayoría 3×3 (cambia el píxel si un color tiene ≥ 5 de 9).
 6. Fusión de zonas pequeñas: componentes conexas con vecindad 4; cada zona con área menor al mínimo toma el color del vecino más grande con el que comparte más borde. Repetir hasta 12 veces o hasta que no haya cambios.
 7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo (hasta 4 pasadas), y de halos de borde: radio < 2.6 y área < 3 × mínimo (hasta 3 pasadas). Luego repetir el paso 6.

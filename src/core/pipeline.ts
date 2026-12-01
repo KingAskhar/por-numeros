@@ -10,6 +10,7 @@ import { calcularEtiquetas } from './labels';
 import { asignar } from './quantize';
 import { componentes, fusionar } from './regions';
 import { numerarPorBloques } from './numeracion';
+import { detectarTinta, quitarTrazos } from './tinta';
 import { mulberry32, SEMILLA } from './rng';
 
 /**
@@ -20,8 +21,9 @@ import { mulberry32, SEMILLA } from './rng';
  * v3 → zonas grandes divididas en piezas y numeración por bloques.
  * v4 → piezas más grandes (menos cortes artificiales).
  * v5 → fusión de halos de borde (franjas angostas por el suavizado).
+ * v6 → líneas del dibujo impresas (los trazos oscuros y delgados no son zonas).
  */
-export const VERSION_PIPELINE = 5;
+export const VERSION_PIPELINE = 6;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -131,6 +133,11 @@ export function procesar(
   const centros = coloresAutomaticos(lab, n, params, mulberry32(SEMILLA));
   const kReal = centros.cL.length;
   let etiqueta = asignar(lab, n, centros);
+  // Líneas del dibujo: los trazos oscuros y delgados no se pintan, se imprimen encima.
+  const tinta = opciones.lineasImpresas
+    ? detectarTinta(rgbaALab(px, n).L, W, H)
+    : { trazo: new Uint8Array(n), opacidad: new Uint8Array(n), fraccion: 0 };
+  if (tinta.fraccion > 0) etiqueta = quitarTrazos(etiqueta, tinta.trazo, W, H);
 
   alProgreso('separando');
   etiqueta = mayoria(etiqueta, W, H, kReal);
@@ -161,7 +168,7 @@ export function procesar(
   const { etiquetas, bbox } = calcularEtiquetas(piezas.zona, dist, W, H, R);
   const areaDeZona = new Int32Array(R);
   for (let p = 0; p < n; p++) areaDeZona[piezas.zona[p]]++;
-  const base = calcularPaleta(suave, etiqueta, n, kReal);
+  const base = calcularPaleta(suave, etiqueta, n, kReal, tinta.trazo);
   const bloques = calcularBloques(lab, piezas.zona, R, W, H, opciones.porBloques ? params.bloques : 1);
   // Sin bloques, el tope se aplica a la lámina entera (equivale a un solo bloque grande).
   const tope = opciones.porBloques ? params.numerosPorBloque : params.numerosPorBloque * params.bloques;
@@ -187,6 +194,7 @@ export function procesar(
     zonaDePixel: piezas.zona,
     colorDeZona: numeracion.colorDeZona,
     bloqueDeColor: numeracion.bloqueDeColor,
+    tinta: tinta.opacidad,
     etiquetas,
     bbox,
     totalPorColor,
@@ -202,9 +210,11 @@ function calcularPaleta(
   etiqueta: Int32Array,
   n: number,
   k: number,
+  excluir: Uint8Array,
 ): { paleta: RGB[]; remap: Int32Array } {
   const suma = new Float64Array(k * 4);
   for (let p = 0, j = 0; p < n; p++, j += 4) {
+    if (excluir[p]) continue; // los trazos no tiñen el color de las zonas
     const q = etiqueta[p] * 4;
     suma[q] += px[j];
     suma[q + 1] += px[j + 1];
@@ -238,6 +248,7 @@ export function transferibles(l: Lamina): Transferable[] {
     l.zonaDePixel.buffer,
     l.colorDeZona.buffer,
     l.bloqueDeColor.buffer,
+    l.tinta.buffer,
     l.etiquetas.x.buffer,
     l.etiquetas.y.buffer,
     l.etiquetas.radio.buffer,

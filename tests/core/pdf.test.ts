@@ -9,6 +9,7 @@ describe('lámina en PDF', () => {
       dificultad: 'facil',
       revelarOriginal: true,
       porBloques: true,
+      lineasImpresas: true,
     });
     const bytes = new Uint8Array(await (await laminaPDF(l, 'Círculos (prueba)')).arrayBuffer());
     const texto = Array.from(bytes, (b) => String.fromCharCode(b)).join('');

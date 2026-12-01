@@ -11,12 +11,15 @@ export interface Opciones {
   revelarOriginal: boolean;
   /** numerar por bloques (cara, cuerpo, fondo…) en lugar de por color en toda la imagen; por defecto true */
   porBloques: boolean;
+  /** imprimir las líneas del dibujo (trazos oscuros y delgados) como en un libro para colorear; por defecto true */
+  lineasImpresas: boolean;
 }
 
 export const OPCIONES_POR_DEFECTO: Opciones = {
   dificultad: 'media',
   revelarOriginal: true,
   porBloques: true,
+  lineasImpresas: true,
 };
 
 /**
@@ -62,6 +65,8 @@ export interface Lamina {
   colorDeZona: Int32Array;
   /** índice de paleta → bloque (0 = el primero que se pinta); todo 0 si no se pinta por bloques */
   bloqueDeColor: Int32Array;
+  /** W*H, opacidad 0–255 de las líneas del dibujo impresas (todo 0 si no hay) */
+  tinta: Uint8Array;
   etiquetas: Etiquetas;
   /** minX, minY, maxX, maxY (inclusive) por zona, en píxeles de trabajo */
   bbox: Int32Array;
