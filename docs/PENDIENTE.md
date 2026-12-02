@@ -4,7 +4,7 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.5.0** (Releases de GitHub), con la biblioteca incluida.
+- Última versión publicada para Android: **v0.5.1** (Releases de GitHub), con la biblioteca incluida.
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)

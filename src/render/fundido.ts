@@ -1,4 +1,8 @@
-import { movimientoReducido } from './movimiento';
+/**
+ * Un desvanecimiento no mueve nada en pantalla, así que se muestra aunque el sistema pida
+ * reducir el movimiento; solo se quita si la persona apagó las animaciones en la app.
+ */
+const animacionesApagadas = (): boolean => document.documentElement.dataset.movimiento === 'reducido';
 
 const DURACION_MS = 320;
 
@@ -19,7 +23,7 @@ export class Fundido {
   }
 
   cambiar(redibujar: () => void): void {
-    if (movimientoReducido() || !this.canvas.parentElement) {
+    if (animacionesApagadas() || !this.canvas.parentElement) {
       this.detener();
       redibujar();
       return;

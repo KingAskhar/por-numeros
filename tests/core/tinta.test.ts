@@ -46,3 +46,22 @@ describe('líneas del dibujo', () => {
     expect(r + g + b).toBeGreaterThan(300);
   });
 });
+
+describe('motas sueltas', () => {
+  test('una mota oscura pequeña no se imprime, pero la línea larga sí', () => {
+    // Línea vertical de 2 px y, aparte, una mota de 3×3 px.
+    const W2 = 160;
+    const H2 = 120;
+    const img = imagen(W2, H2, (x, y) => {
+      if (x >= 40 && x < 42 && y > 10 && y < 110) return [15, 15, 20];
+      if (x >= 100 && x < 103 && y >= 60 && y < 63) return [15, 15, 20];
+      return [250, 250, 245];
+    });
+    const { L } = rgbaALab(img, W2 * H2);
+    const t = detectarTinta(L, W2, H2);
+    expect(t.opacidad[50 * W2 + 40]).toBeGreaterThan(0);
+    expect(t.opacidad[61 * W2 + 101]).toBe(0);
+    // La mota sigue contando como trazo: las zonas no cambian.
+    expect(t.trazo[61 * W2 + 101]).toBe(1);
+  });
+});
