@@ -1,6 +1,6 @@
 import type { Tablero } from '../render/board';
 import type { CapaNumeros } from '../render/numeros';
-import { formatoDuracion, porId, prefiereMenosMovimiento } from './dom';
+import { formatoDuracion, porId } from './dom';
 
 export interface OpcionesFin {
   tiempoMs: number;
@@ -11,27 +11,40 @@ export interface OpcionesFin {
   alGaleria(): void;
 }
 
-/** Muestra el diálogo de lámina completa. */
-export function celebrar(o: OpcionesFin): void {
-  const dlg = porId<HTMLDialogElement>('dlgFin');
+/**
+ * Panel de lámina completa, abajo de la imagen (no la tapa). Con `preguntar`, primero pregunta
+ * si se quiere ver la repetición; si no, muestra directo el menú. Compartir y descargar no lo
+ * cierran. Devuelve una función que lo oculta.
+ */
+export function celebrar(o: OpcionesFin, preguntar: boolean): () => void {
+  const panel = porId('panelFin');
+  const pregunta = porId('preguntaFin');
+  const menu = porId('menuFin');
   porId('resumenFin').textContent = `Pintaste ${o.zonas} zonas en ${formatoDuracion(o.tiempoMs)}.`;
-  porId('btnRepetir').hidden = prefiereMenosMovimiento();
-  dlg.addEventListener(
-    'close',
-    () => {
-      if (dlg.returnValue === 'repetir') o.alRepetir();
-      else if (dlg.returnValue === 'compartir') o.alCompartir();
-      else if (dlg.returnValue === 'descargar') o.alDescargar();
-      else if (dlg.returnValue === 'galeria') o.alGaleria();
-    },
-    { once: true },
-  );
-  dlg.returnValue = '';
-  dlg.showModal();
+  const verMenu = (): void => {
+    pregunta.hidden = true;
+    menu.hidden = false;
+  };
+  pregunta.hidden = !preguntar;
+  menu.hidden = preguntar;
+  panel.hidden = false;
+  const ac = new AbortController();
+  const en = (id: string, f: () => void): void =>
+    porId(id).addEventListener('click', f, { signal: ac.signal });
+  en('btnVerRepeticion', o.alRepetir);
+  en('btnSinRepeticion', verMenu);
+  en('btnRepetir', o.alRepetir);
+  en('btnCompartir', o.alCompartir);
+  en('btnDescargarFin', o.alDescargar);
+  en('btnGaleria', o.alGaleria);
+  return () => {
+    ac.abort();
+    panel.hidden = true;
+  };
 }
 
 /** La repetición dura siempre lo mismo, sin importar cuántas zonas tenga la lámina. */
-const DURACION_REPETICION = 5000;
+const DURACION_REPETICION = 15_000;
 
 /**
  * Repite el coloreado en el orden en que se pintó cada zona.

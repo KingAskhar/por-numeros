@@ -235,6 +235,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 5. ✅ Números agrupados: zonas grandes divididas y cada número concentrado en una parte de la imagen (sin avisos ni encuadres automáticos).
 6. ✅ Dibujos en blanco y negro: colores sugeridos con números o pintura libre (pipeline v7).
 7. ✅ Notas del usuario del 1 de diciembre de 2026: solo la lupa como ayuda (sin varita ni bomba), repetición de 5 s que vuelve al menú final, desvanecimiento al elegir un número, subir sin opciones con dificultad automática (máx. 150 colores), la imagen elegida se conserva al ir a otra pantalla, barra de navegación abajo (subidos, biblioteca, en proceso, configuración) y presentación al abrir la app.
+8. ✅ Notas del usuario del 2 de diciembre de 2026: al terminar se pregunta si se quiere ver la repetición (15 s); el menú de fin es un panel abajo de la imagen (no la tapa), sigue visible después de compartir o descargar, y aparece al abrir una lámina ya terminada.
 
 ## Cómo trabajar en este repo
 

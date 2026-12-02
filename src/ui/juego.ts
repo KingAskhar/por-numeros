@@ -70,6 +70,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   let marcaTiempo = performance.now();
   let temporizadorGuardar = 0;
   let cancelarRepeticion: (() => void) | null = null;
+  let ocultarFin: (() => void) | null = null;
   let ayudasUsadas = progresoValido ? (proyecto.ayudasUsadas ?? 0) : 0;
   let cerrado = false;
 
@@ -374,37 +375,49 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   function terminar(): void {
     void guardar(true);
-    vista.ajustar();
     sonarFin();
-    mostrarFin();
+    mostrarFin(true);
   }
 
-  /** Menú de lámina completa; después de ver la repetición vuelve a aparecer. */
-  function mostrarFin(): void {
+  /**
+   * Panel de lámina completa, abajo de la imagen en lugar de la bandeja. Al terminar primero
+   * pregunta si se quiere ver la repetición; al abrir una lámina ya terminada, o después de
+   * la repetición, muestra directo el menú.
+   */
+  function mostrarFin(preguntar: boolean): void {
     if (cerrado) return;
-    celebrar({
-      tiempoMs,
-      zonas: R,
-      alRepetir: () => {
-        if (cerrado) return;
-        vista.ajustar();
-        animador.detener();
-        cancelarRepeticion = reproducir(tablero, numeros, orden, () => {
-          cancelarRepeticion = null;
-          redibujar();
-          mostrarFin();
-        });
+    ocultarFin?.();
+    porId('bandeja').hidden = true;
+    ocultarFin = celebrar(
+      {
+        tiempoMs,
+        zonas: R,
+        alRepetir: () => {
+          if (cerrado || cancelarRepeticion) return;
+          ocultarFin?.();
+          ocultarFin = null;
+          vista.ajustar();
+          animador.detener();
+          cancelarRepeticion = reproducir(tablero, numeros, orden, () => {
+            cancelarRepeticion = null;
+            redibujar();
+            mostrarFin(false);
+          });
+        },
+        alCompartir: () => {
+          if (!cerrado) void compartirObra();
+        },
+        alDescargar: () => {
+          if (!cerrado) void descargarArchivo('resultado');
+        },
+        alGaleria: () => {
+          if (!cerrado) alSalir();
+        },
       },
-      alCompartir: () => {
-        if (!cerrado) void compartirObra();
-      },
-      alDescargar: () => {
-        if (!cerrado) void descargarArchivo('resultado');
-      },
-      alGaleria: () => {
-        if (!cerrado) alSalir();
-      },
-    });
+      preguntar,
+    );
+    // El panel le quita alto al tablero: se vuelve a encuadrar la imagen completa arriba.
+    vista.ajustar();
   }
 
   // ---------- eventos ----------
@@ -492,13 +505,14 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   mostrarAyudas();
   void document.fonts?.ready.then(() => numeros.pedir());
   void guardar(true);
+  if (R > 0 && orden.length === R) mostrarFin(false);
 
   return {
     async cerrar() {
       if (cerrado) return;
       cerrado = true;
-      const dlgFin = porId<HTMLDialogElement>('dlgFin');
-      if (dlgFin.open) dlgFin.close();
+      ocultarFin?.();
+      ocultarFin = null;
       animador.detener();
       fundido.detener();
       cancelarRepeticion?.();

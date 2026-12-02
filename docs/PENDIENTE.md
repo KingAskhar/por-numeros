@@ -38,5 +38,6 @@ Falta:
 - Pintar es **solo tocar**; deslizar mueve la imagen (no al «pintar deslizando» ni a «mantener y arrastrar»).
 - No elegir solo el siguiente número; bandeja en una sola fila con botón para ver todos.
 - Sin avisos ni movimientos de cámara automáticos.
-- 2 ayudas por dibujo compartidas entre buscar, varita y bomba.
+- Solo la lupa como ayuda, 2 por dibujo.
+- Al terminar: preguntar antes de la repetición (15 s); menú de fin abajo de la imagen, nunca encima.
 - Explicar opciones en lenguaje simple, no técnico.

@@ -107,6 +107,21 @@
     </main>
 
     <nav class="tray" id="bandeja" aria-label="Colores" hidden></nav>
+    <section class="panel-fin" id="panelFin" aria-labelledby="tituloFin" hidden>
+      <h2 id="tituloFin">¡Lámina completa!</h2>
+      <p id="resumenFin"></p>
+      <div class="panel-fin-acciones" id="preguntaFin">
+        <p class="panel-fin-pregunta">¿Quieres ver cómo la pintaste?</p>
+        <button class="primary" id="btnVerRepeticion">Ver (15 s)</button>
+        <button class="ghost" id="btnSinRepeticion">Ahora no</button>
+      </div>
+      <div class="panel-fin-acciones" id="menuFin">
+        <button class="primary" id="btnRepetir">Ver cómo la pintaste</button>
+        <button class="ghost" id="btnCompartir">Compartir</button>
+        <button class="ghost" id="btnDescargarFin">Descargar imagen</button>
+        <button class="ghost" id="btnGaleria">Volver a mis láminas</button>
+      </div>
+    </section>
     <nav class="navegacion" id="navegacion" aria-label="Secciones">
       <a href="#/" data-seccion="subidos">
         <svg
@@ -201,17 +216,6 @@
           >
         </button>
         <button class="ghost" value="">Cancelar</button>
-      </form>
-    </dialog>
-
-    <dialog class="hoja fin" id="dlgFin" aria-labelledby="tituloFin">
-      <form method="dialog">
-        <h2 id="tituloFin">¡Lámina completa!</h2>
-        <p id="resumenFin"></p>
-        <button class="primary" value="repetir" id="btnRepetir">Ver cómo la pintaste</button>
-        <button class="ghost" value="compartir">Compartir</button>
-        <button class="ghost" value="descargar">Descargar imagen</button>
-        <button class="ghost" value="galeria">Volver a mis láminas</button>
       </form>
     </dialog>
 
