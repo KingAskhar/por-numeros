@@ -283,7 +283,7 @@ implementar; cambian seguido.
 
 ## 7. Orden recomendado, determinismo y criterios de aceptación
 
-1. ✅ Parche de la sección 1 aplicado; falta publicarlo como v0.5.2.
+1. ✅ Parche de la sección 1 aplicado y publicado como v0.5.2.
 2. **A0** (modo ilustración): arregla el caso de la captura (anime) y comparte piezas con A1 y A5.
 3. **A1 + A5** (cortes y estilo de línea): son los que más cambian el aspecto con menos riesgo.
    Comparar antes/después con 3–4 fotos propias. `VERSION_PIPELINE = 8`.

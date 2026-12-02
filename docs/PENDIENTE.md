@@ -6,8 +6,7 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.5.1** (Releases de GitHub), con la biblioteca incluida.
-- En `main`, sin publicar todavía: el menú de fin abajo de la imagen y la pregunta antes de la repetición de 15 s (sección 1 del plan). Publicarlo como **v0.5.2**.
+- Última versión publicada para Android: **v0.5.2** (Releases de GitHub): biblioteca, modo dibujo y menú de fin abajo con repetición de 15 s.
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
