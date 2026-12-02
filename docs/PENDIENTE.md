@@ -1,10 +1,13 @@
-# Pendiente para continuar (1 de diciembre de 2026)
+# Pendiente para continuar (actualizado el 2 de diciembre de 2026)
 
-Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión nueva con Claude Code en este repositorio, pídele: «lee docs/PENDIENTE.md y continúa».
+Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión nueva con Claude Code en este repositorio, pídele: «lee docs/PENDIENTE.md y docs/PLAN-2-diciembre.md y continúa con el plan».
+
+**El trabajo siguiente está en [docs/PLAN-2-diciembre.md](PLAN-2-diciembre.md)**: láminas de fotos más limpias (Fase A, empezando por el modo ilustración para anime y caricaturas), colores con sentido en los dibujos (Fase B) y, al final, IA (Fase C).
 
 ## Estado
 
 - Última versión publicada para Android: **v0.5.1** (Releases de GitHub), con la biblioteca incluida.
+- En `main`, sin publicar todavía: el menú de fin abajo de la imagen y la pregunta antes de la repetición de 15 s (sección 1 del plan). Publicarlo como **v0.5.2**.
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
@@ -28,9 +31,8 @@ Falta:
 
 Colores sugeridos con números y pintura libre funcionando (procesador v7). Junto con esto se aplicaron las notas del usuario del 1 de diciembre: solo lupa, repetición de 5 s que vuelve al menú, desvanecimiento al elegir número, subir sin opciones con dificultad automática (máx. 150 colores), imagen conservada al ir a otra pantalla, barra de navegación abajo y presentación al abrir.
 
-Falta:
+Notas:
 
-- Instalar los navegadores de Playwright en este equipo (`npx playwright install chromium`) y correr `npm run test:e2e` (las pruebas ya están actualizadas).
 - Las dos obras en grises de la biblioteca (Doré, polillas de Haeckel) no son dibujos de líneas: quedan como láminas en grises (decidido con el usuario).
 
 ## Preferencias del usuario a respetar
