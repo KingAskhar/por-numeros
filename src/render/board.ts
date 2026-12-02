@@ -39,6 +39,8 @@ export class Tablero {
   private readonly nivelCadena: Uint8Array;
   /** líneas del dibujo impresas (W×H, se escala con suavizado), o null si la imagen no tiene */
   private readonly capaTinta: HTMLCanvasElement | null;
+  /** pintura libre: color elegido por zona (0xRRGGBB, -1 = el de la paleta); se lee en vivo */
+  private libres: Int32Array | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -61,6 +63,17 @@ export class Tablero {
     this.base = fuente ? crearBaseOriginal(lamina, fuente) : crearBasePaleta(lamina);
     this.nivelCadena = nivelesDeLinea(lamina);
     this.capaTinta = crearCapaTinta(lamina);
+  }
+
+  /** Pintura libre: las zonas pintadas usan el color de este arreglo (se comparte, no se copia). */
+  usarColoresLibres(colores: Int32Array | null): void {
+    this.libres = colores;
+  }
+
+  /** Color con el que se ve la zona `z` pintada. */
+  private colorPintado(z: number): string {
+    const v = this.libres ? this.libres[z] : -1;
+    return v >= 0 ? `#${v.toString(16).padStart(6, '0')}` : this.colores[this.lamina.colorDeZona[z]];
   }
 
   private camino(z: number): Path2D {
@@ -112,7 +125,7 @@ export class Tablero {
       let color: string;
       if (pintada) {
         if (this.revelar) continue;
-        color = this.colores[colorDeZona[z]];
+        color = this.colorPintado(z);
       } else {
         color = modo === 'juego' && colorDeZona[z] === seleccionado ? this.resalte : '#FFFFFF';
       }
@@ -194,7 +207,7 @@ export class Tablero {
       const h = Math.min(this.lamina.alto, r.y1) - y0;
       ctx.drawImage(this.base, x0 * K, y0 * K, w * K, h * K, x0, y0, w, h);
     } else {
-      ctx.fillStyle = this.colores[this.lamina.colorDeZona[z]];
+      ctx.fillStyle = this.colorPintado(z);
       ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
     }
     ctx.restore();

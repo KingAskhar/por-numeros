@@ -1,33 +1,69 @@
 import { useEffect, useState } from 'preact/hooks';
-import { DIFICULTADES, type Dificultad, type Opciones } from '../../types';
-import { abrirImagen, type ImagenElegida } from '../imagen';
+import { OPCIONES_POR_DEFECTO, type Opciones } from '../../types';
+import { abrirImagen, esDibujoEnBlancoYNegro, type ImagenElegida } from '../imagen';
 import { esNativo } from '../nativo';
-import { cargarBiblioteca, urlBiblioteca } from './biblioteca-datos';
-import { cambiarPreferencias, usePreferencias } from '../preferencias';
 import { aviso } from '../toast';
+import { cargarBiblioteca, urlBiblioteca } from './biblioteca-datos';
 import { IconoAtras } from './componentes';
-import { DESCRIPCION_DIFICULTAD, NIVEL_DIFICULTAD, NOMBRE_DIFICULTAD } from './textos';
+import { volverAtras } from './navegacion';
+
+interface Elegida {
+  imagen: ImagenElegida;
+  /** null mientras se revisa si es un dibujo en blanco y negro */
+  esDibujo: boolean | null;
+}
+
+/**
+ * La imagen elegida se recuerda mientras la app está abierta: si la persona va a la
+ * configuración (o a otra pantalla) y vuelve, la sigue encontrando aquí.
+ */
+let recordada: { clave: string; elegida: Elegida; pinturaLibre: boolean } | null = null;
 
 export function NuevaLamina(props: {
   alGenerar: (imagen: ImagenElegida, opciones: Opciones) => void;
   /** obra de la biblioteca que se carga de entrada */
   idObra?: string;
 }) {
-  const prefs = usePreferencias();
-  const [imagen, setImagen] = useState<ImagenElegida | null>(null);
+  const clave = props.idObra ?? 'propia';
+  const previa = recordada?.clave === clave ? recordada : null;
+  const [elegida, setElegidaEstado] = useState<Elegida | null>(previa?.elegida ?? null);
+  const [pinturaLibre, setPinturaLibreEstado] = useState(previa?.pinturaLibre ?? false);
+  // Se recuerda en el momento (no en un efecto): así no se pierde si se navega enseguida.
+  const recordar = (e: Elegida | null, libre: boolean): void => {
+    if (e) recordada = { clave, elegida: e, pinturaLibre: libre };
+  };
+  const setPinturaLibre = (libre: boolean): void => {
+    setPinturaLibreEstado(libre);
+    recordar(elegida, libre);
+  };
+  const setElegida = (f: (e: Elegida | null) => Elegida | null): void =>
+    setElegidaEstado((e) => {
+      const nueva = f(e);
+      recordar(nueva, recordada?.clave === clave ? recordada.pinturaLibre : false);
+      return nueva;
+    });
   const [url, setUrl] = useState('');
   const [abriendo, setAbriendo] = useState(false);
   const [sobre, setSobre] = useState(false);
-  const [dificultad, setDificultad] = useState<Dificultad>(prefs.dificultad);
-  const [revelar, setRevelar] = useState(true);
-  const [porBloques, setPorBloques] = useState(true);
-  const [lineas, setLineas] = useState(true);
 
-  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+  useEffect(() => {
+    if (!elegida) return;
+    const u = URL.createObjectURL(elegida.imagen.blob);
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [elegida?.imagen]);
+
+  /** Muestra la imagen y revisa en segundo plano si es un dibujo para colorear. */
+  function usar(imagen: ImagenElegida): void {
+    setElegida(() => ({ imagen, esDibujo: null }));
+    void esDibujoEnBlancoYNegro(imagen.blob)
+      .catch(() => false)
+      .then((esDibujo) => setElegida((e) => (e?.imagen === imagen ? { imagen, esDibujo } : e)));
+  }
 
   // Obra de la biblioteca: se carga sola y se nombra con su título.
   useEffect(() => {
-    if (!props.idObra) return;
+    if (!props.idObra || previa) return;
     let vigente = true;
     setAbriendo(true);
     void cargarBiblioteca()
@@ -37,9 +73,7 @@ export function NuevaLamina(props: {
         const r = await fetch(urlBiblioteca(obra.archivo));
         if (!r.ok) throw new Error('No se pudo abrir la obra');
         const blob = await r.blob();
-        if (!vigente) return;
-        setImagen({ blob, nombre: obra.titulo });
-        setUrl(URL.createObjectURL(blob));
+        if (vigente) usar({ blob, nombre: obra.titulo });
       })
       .catch((e: unknown) => aviso(e instanceof Error ? e.message : 'No se pudo abrir la obra'))
       .finally(() => vigente && setAbriendo(false));
@@ -52,9 +86,7 @@ export function NuevaLamina(props: {
     if (!f) return;
     setAbriendo(true);
     try {
-      const elegida = await abrirImagen(f);
-      setImagen(elegida);
-      setUrl(URL.createObjectURL(elegida.blob));
+      usar(await abrirImagen(f));
     } catch (e) {
       aviso(e instanceof Error ? e.message : 'No se pudo abrir esa imagen');
     } finally {
@@ -63,22 +95,25 @@ export function NuevaLamina(props: {
   }
 
   function generar(): void {
-    if (!imagen) return;
-    cambiarPreferencias({ dificultad });
-    props.alGenerar(imagen, { dificultad, revelarOriginal: revelar, porBloques, lineasImpresas: lineas });
+    if (!elegida) return;
+    recordada = null;
+    props.alGenerar(elegida.imagen, {
+      ...OPCIONES_POR_DEFECTO,
+      pinturaLibre: elegida.esDibujo === true && pinturaLibre,
+    });
   }
 
   return (
     <section class="pantalla nueva">
       <div class="nueva-contenido">
-        <a class="volver" href="#/">
-          <IconoAtras /> Mis láminas
+        <a class="volver" href="#/" onClick={volverAtras}>
+          <IconoAtras /> Volver
         </a>
         <h1>Nueva lámina</h1>
-        <p class="lede">Elige una foto o un dibujo. La app calcula sola cuántos colores necesita.</p>
+        <p class="lede">Elige una foto o un dibujo. La app calcula sola los colores y la dificultad.</p>
 
         <label
-          class={`drop${sobre ? ' over' : ''}${imagen ? ' con-imagen' : ''}`}
+          class={`drop${sobre ? ' over' : ''}${elegida ? ' con-imagen' : ''}`}
           onDragOver={(e) => {
             e.preventDefault();
             setSobre(true);
@@ -100,7 +135,7 @@ export function NuevaLamina(props: {
           <span>
             {abriendo
               ? 'Abriendo imagen…'
-              : imagen
+              : elegida
                 ? 'Toca para cambiar la imagen'
                 : esNativo()
                   ? 'Toca para elegir una imagen'
@@ -108,63 +143,32 @@ export function NuevaLamina(props: {
           </span>
         </label>
 
-        <fieldset class="dificultades">
-          <legend>Dificultad</legend>
-          {DIFICULTADES.map((d) => (
-            <label key={d} class="dificultad">
+        {elegida?.esDibujo && (
+          <fieldset class="modo-dibujo">
+            <legend>Es un dibujo en blanco y negro. ¿Cómo quieres pintarlo?</legend>
+            <label class="modo">
               <input
                 type="radio"
-                name="dificultad"
-                value={d}
-                checked={dificultad === d}
-                onChange={() => setDificultad(d)}
+                name="modo"
+                checked={!pinturaLibre}
+                onChange={() => setPinturaLibre(false)}
               />
-              <span class="dificultad-nivel" aria-hidden="true">
-                {[1, 2, 3, 4].map((n) => (
-                  <i key={n} class={n <= NIVEL_DIFICULTAD[d] ? 'lleno' : ''} />
-                ))}
-              </span>
-              <strong>{NOMBRE_DIFICULTAD[d]}</strong>
-              <span class="dificultad-desc">{DESCRIPCION_DIFICULTAD[d]}</span>
+              <strong>Con números</strong>
+              <span>La app te sugiere los colores y cada zona lleva su número.</span>
             </label>
-          ))}
-        </fieldset>
+            <label class="modo">
+              <input type="radio" name="modo" checked={pinturaLibre} onChange={() => setPinturaLibre(true)} />
+              <strong>Pintura libre</strong>
+              <span>Sin números: eliges cualquier color y tocas la zona que quieras.</span>
+            </label>
+          </fieldset>
+        )}
 
-        <label class="check">
-          <input type="checkbox" checked={revelar} onChange={(e) => setRevelar(e.currentTarget.checked)} />
-          <span>
-            <strong>Pintar con la imagen original</strong>
-            <br />
-            Al tocar una zona aparece la imagen real en lugar del color plano, así al terminar queda idéntica
-            a la original.
-          </span>
-        </label>
-
-        <label class="check">
-          <input type="checkbox" checked={lineas} onChange={(e) => setLineas(e.currentTarget.checked)} />
-          <span>
-            <strong>Líneas del dibujo</strong>
-            <br />
-            Los trazos oscuros de la imagen se ven desde el principio, como en un libro para colorear, y tú
-            solo pones los colores. Ideal para dibujos e ilustraciones.
-          </span>
-        </label>
-
-        <label class="check">
-          <input
-            type="checkbox"
-            checked={porBloques}
-            onChange={(e) => setPorBloques(e.currentTarget.checked)}
-          />
-          <span>
-            <strong>Números agrupados</strong>
-            <br />
-            Al elegir un número, todas sus zonas quedan juntas en la misma parte de la imagen y el número
-            siguiente está al lado. Así pintas a tu ritmo sin tener que buscar.
-          </span>
-        </label>
-
-        <button class="primary" disabled={!imagen || abriendo} onClick={generar}>
+        <button
+          class="primary"
+          disabled={!elegida || abriendo || elegida.esDibujo === null}
+          onClick={generar}
+        >
           Generar lámina
         </button>
       </div>

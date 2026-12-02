@@ -24,21 +24,15 @@ Falta:
 - Ojo: `dore-hipogrifo` y `haeckel-polillas` son en blanco y negro (necesitan el modo dibujo de la sección 2). Las dos egipcias son copias de pinturas de tumbas hechas a inicios del siglo XX que el Met marca como dominio público.
 - La v0.4.0 ya incluye las 31 obras (APK de ~17 MB); si se quitan obras tras revisarlas, publicar una versión nueva.
 
-## 2. Dibujos en blanco y negro (libros para colorear) — empezado
+## 2. Dibujos en blanco y negro — hecho (sin publicar)
 
-Problema: un dibujo de líneas negras sobre blanco no trae colores; hoy todo el blanco se vuelve una zona gigante.
-Decisión del usuario: ofrecer **las dos opciones, a elegir**:
+Colores sugeridos con números y pintura libre funcionando (procesador v7). Junto con esto se aplicaron las notas del usuario del 1 de diciembre: solo lupa, repetición de 5 s que vuelve al menú, desvanecimiento al elegir número, subir sin opciones con dificultad automática (máx. 150 colores), imagen conservada al ir a otra pantalla, barra de navegación abajo y presentación al abrir.
 
-1. **Colores sugeridos** (con números): las zonas son los espacios cerrados por las líneas; la app propone una paleta armoniosa.
-2. **Pintura libre** (sin números): el usuario elige cualquier color y toca la zona.
+Falta:
 
-Hecho: `src/core/dibujo.ts` (aún sin conectar) con `esDibujoParaColorear`, `lineasDelDibujo`, `opacidadDeLineas`, `regionesEntreLineas` y `paletaSugerida`.
-
-Siguiente paso:
-
-- En `pipeline.ts`: calcular `labOriginal = rgbaALab(px, n)` al inicio; si `esDibujoParaColorear`, llamar a una función `procesarDibujo` que: separe regiones entre líneas, reparta las líneas con `quitarTrazos`, fusione regiones menores al área mínima (escalada a la resolución), asigne colores (familia de tono por parte con `calcularBloques`, tono por tamaño) y numere con `numerarPorBloques`; `tinta = opacidadDeLineas(...)` siempre. Subir `VERSION_PIPELINE` a 7.
-- En el worker: detectar el dibujo en una vista previa pequeña y procesarlo a mayor resolución (lado 1200) para que las líneas finas no se corten (`dimensionesTrabajo(…, esDibujo)`).
-- Después, la **pintura libre**: guardar un color por zona en el proyecto y que el tablero lo use al dibujar las zonas pintadas.
+- Instalar los navegadores de Playwright en este equipo (`npx playwright install chromium`) y correr `npm run test:e2e` (las pruebas ya están actualizadas).
+- Publicar una versión nueva para Android (0.5.0).
+- Las dos obras en grises de la biblioteca (Doré, polillas de Haeckel) no son dibujos de líneas: quedan como láminas en grises (decidido con el usuario).
 
 ## Preferencias del usuario a respetar
 

@@ -7,7 +7,7 @@ import { preferencias } from './preferencias';
  */
 let contexto: AudioContext | null = null;
 let ultimoPop = 0;
-/** Con la varita o la bomba se pintan muchas zonas a la vez: un pop cada tanto, no cien juntos. */
+/** Si se pintan muchas zonas seguidas: un pop cada tanto, no cien juntos. */
 const SEPARACION_POP_MS = 45;
 const VOLUMEN = 0.06;
 

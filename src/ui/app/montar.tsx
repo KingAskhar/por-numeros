@@ -4,14 +4,14 @@ import { porId } from '../dom';
 import type { ImagenElegida } from '../imagen';
 import { Biblioteca } from './Biblioteca';
 import { Configuracion } from './Configuracion';
-import { Inicio } from './Inicio';
+import { Inicio, type VistaInicio } from './Inicio';
 import { NuevaLamina } from './NuevaLamina';
 
 /** Contenedor de las pantallas de menú (todo menos el tablero de juego). */
 const raiz = (): HTMLElement => porId('pantallas');
 
-export function montarInicio(alEliminado: (id: string) => void): void {
-  render(<Inicio alEliminado={alEliminado} />, raiz());
+export function montarInicio(vista: VistaInicio, alEliminado: (id: string) => void): void {
+  render(<Inicio key={vista} vista={vista} alEliminado={alEliminado} />, raiz());
 }
 
 export function montarNuevaLamina(

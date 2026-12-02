@@ -1,7 +1,9 @@
-import type { Dificultad, Etapa, Lamina, Opciones, RGB } from '../types';
+import type { Dificultad, Etapa, Lamina, OpcionesProceso, RGB } from '../types';
 import { coloresAutomaticos } from './autocolor';
 import { calcularBloques } from './bloques';
 import { luminancia, rgbaALab } from './color';
+import { esDibujoParaColorear } from './dibujo';
+import { LADO_DIBUJO, procesarDibujo } from './lamina-dibujo';
 import { trazarContornos } from './contours';
 import { dividirZonasGrandes } from './dividir';
 import { transformadaDistancia } from './distance';
@@ -9,7 +11,7 @@ import { bilateral, mayoria } from './filters';
 import { calcularEtiquetas } from './labels';
 import { asignar } from './quantize';
 import { componentes, fusionar } from './regions';
-import { numerarPorBloques } from './numeracion';
+import { numerarConTope } from './numeracion';
 import { detectarTinta, quitarTrazos } from './tinta';
 import { mulberry32, SEMILLA } from './rng';
 
@@ -22,8 +24,9 @@ import { mulberry32, SEMILLA } from './rng';
  * v4 → piezas más grandes (menos cortes artificiales).
  * v5 → fusión de halos de borde (franjas angostas por el suavizado).
  * v6 → líneas del dibujo impresas (los trazos oscuros y delgados no son zonas).
+ * v7 → dibujos en blanco y negro: zonas entre líneas y colores sugeridos (las fotos no cambian).
  */
-export const VERSION_PIPELINE = 6;
+export const VERSION_PIPELINE = 7;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -100,9 +103,18 @@ export const clamp = (v: number, a: number, b: number): number => Math.max(a, Ma
 
 export const parametros = (d: Dificultad): ParametrosDificultad => DIFICULTAD[d] ?? DIFICULTAD.media;
 
-/** Resolución de trabajo para una imagen fuente y una dificultad (nunca agranda la imagen). */
-export function dimensionesTrabajo(ancho: number, alto: number, d: Dificultad): { W: number; H: number } {
-  const sc = Math.min(1, parametros(d).lado / Math.max(ancho, alto));
+/**
+ * Resolución de trabajo para una imagen fuente y una dificultad (nunca agranda la imagen).
+ * Los dibujos en blanco y negro se procesan más grandes para que las líneas finas no se corten.
+ */
+export function dimensionesTrabajo(
+  ancho: number,
+  alto: number,
+  d: Dificultad,
+  esDibujo = false,
+): { W: number; H: number } {
+  const lado = esDibujo ? Math.max(LADO_DIBUJO, parametros(d).lado) : parametros(d).lado;
+  const sc = Math.min(1, lado / Math.max(ancho, alto));
   return { W: Math.max(8, Math.round(ancho * sc)), H: Math.max(8, Math.round(alto * sc)) };
 }
 
@@ -118,12 +130,21 @@ export function procesar(
   px: Uint8ClampedArray,
   W: number,
   H: number,
-  opciones: Opciones,
+  opciones: OpcionesProceso,
   alProgreso: (etapa: Etapa) => void = () => {},
+  /** máximo de números en la lámina (con la dificultad automática, 150) */
+  topeColores = Infinity,
 ): Lamina {
   const n = W * H;
   const params = parametros(opciones.dificultad);
   const { areaMin } = params;
+  const labOriginal = rgbaALab(px, n);
+
+  if (esDibujoParaColorear(labOriginal, n)) {
+    alProgreso('preparando');
+    const lamina = procesarDibujo(labOriginal, W, H, params, opciones, alProgreso, topeColores);
+    return { ...lamina, escala: escalaPantalla(W, H), versionPipeline: VERSION_PIPELINE };
+  }
 
   alProgreso('preparando');
   const suave = bilateral(px, W, H, params.suavizado);
@@ -135,7 +156,7 @@ export function procesar(
   let etiqueta = asignar(lab, n, centros);
   // Líneas del dibujo: los trazos oscuros y delgados no se pintan, se imprimen encima.
   const tinta = opciones.lineasImpresas
-    ? detectarTinta(rgbaALab(px, n).L, W, H)
+    ? detectarTinta(labOriginal.L, W, H)
     : { trazo: new Uint8Array(n), opacidad: new Uint8Array(n), fraccion: 0 };
   if (tinta.fraccion > 0) etiqueta = quitarTrazos(etiqueta, tinta.trazo, W, H);
 
@@ -172,13 +193,14 @@ export function procesar(
   const bloques = calcularBloques(lab, piezas.zona, R, W, H, opciones.porBloques ? params.bloques : 1);
   // Sin bloques, el tope se aplica a la lámina entera (equivale a un solo bloque grande).
   const tope = opciones.porBloques ? params.numerosPorBloque : params.numerosPorBloque * params.bloques;
-  const numeracion = numerarPorBloques(
+  const numeracion = numerarConTope(
     base.paleta,
     base.remap,
     piezas.color,
     bloques.bloqueDeZona,
     areaDeZona,
     tope,
+    topeColores,
   );
   const totalPorColor = new Int32Array(numeracion.paleta.length);
   for (let z = 0; z < R; z++) totalPorColor[numeracion.colorDeZona[z]]++;
@@ -195,6 +217,7 @@ export function procesar(
     colorDeZona: numeracion.colorDeZona,
     bloqueDeColor: numeracion.bloqueDeColor,
     tinta: tinta.opacidad,
+    esDibujo: false,
     etiquetas,
     bbox,
     totalPorColor,

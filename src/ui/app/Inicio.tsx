@@ -8,6 +8,7 @@ import { aviso } from '../toast';
 import { Anillo, Dialogo, IconoMas, IconoPapelera } from './componentes';
 import { cargarBiblioteca, dibujoDelDia, type ObraBiblioteca, urlBiblioteca } from './biblioteca-datos';
 import { Guia } from './Guia';
+import { presentacionTerminada } from '../presentacion';
 import { NOMBRE_DIFICULTAD } from './textos';
 
 const porcentaje = (p: Proyecto): number => {
@@ -18,7 +19,8 @@ const porcentaje = (p: Proyecto): number => {
   return Math.floor((hechas / total) * 100);
 };
 
-type Pestana = 'progreso' | 'terminadas';
+/** «subidos»: subir una imagen y las láminas terminadas; «proceso»: las que van a medias. */
+export type VistaInicio = 'subidos' | 'proceso';
 
 /** URL temporal para una miniatura; se libera al desmontar. */
 function useUrl(blob: Blob): string {
@@ -37,8 +39,16 @@ function Tarjeta(props: { p: Proyecto; pct: number; i: number; alEliminar: () =>
         <div class="tarjeta-info">
           <span class="tarjeta-nombre">{p.nombre}</span>
           <span class="tarjeta-meta">
-            {NOMBRE_DIFICULTAD[p.opciones.dificultad]}
-            {p.tiempoMs > 0 && ` · ${formatoDuracion(p.tiempoMs)}`}
+            {[
+              p.opciones.pinturaLibre
+                ? 'Pintura libre'
+                : p.opciones.dificultad === 'auto'
+                  ? ''
+                  : NOMBRE_DIFICULTAD[p.opciones.dificultad],
+              p.tiempoMs > 0 ? formatoDuracion(p.tiempoMs) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </div>
         <span class="tarjeta-anillo">
@@ -57,29 +67,15 @@ function Tarjeta(props: { p: Proyecto; pct: number; i: number; alEliminar: () =>
   );
 }
 
-function Continuar(props: { p: Proyecto; pct: number }) {
-  const url = useUrl(props.p.miniatura);
-  return (
-    <a class="continuar" href={`#/lamina/${props.p.id}`}>
-      <img src={url} alt="" />
-      <span class="continuar-texto">
-        <span class="continuar-etiqueta">Continuar</span>
-        <strong>{props.p.nombre}</strong>
-        <span class="barra-progreso">
-          <span style={{ width: `${props.pct}%` }} />
-        </span>
-        <span class="tarjeta-meta">{props.pct} % pintado</span>
-      </span>
-    </a>
-  );
-}
-
-export function Inicio(props: { alEliminado: (id: string) => void }) {
+export function Inicio(props: { vista: VistaInicio; alEliminado: (id: string) => void }) {
   const prefs = usePreferencias();
   const [proyectos, setProyectos] = useState<Proyecto[] | null>(null);
-  const [pestana, setPestana] = useState<Pestana>('progreso');
   const [porEliminar, setPorEliminar] = useState<Proyecto | null>(null);
   const [delDia, setDelDia] = useState<ObraBiblioteca | null>(null);
+  const [guiaLista, setGuiaLista] = useState(false);
+  useEffect(() => {
+    void presentacionTerminada.then(() => setGuiaLista(true));
+  }, []);
   useEffect(() => {
     void cargarBiblioteca().then((obras) => setDelDia(dibujoDelDia(obras, new Date())));
   }, []);
@@ -98,8 +94,8 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
   const conPct = (proyectos ?? []).map((p) => ({ p, pct: porcentaje(p) }));
   const enProgreso = conPct.filter((x) => x.pct < 100);
   const terminadas = conPct.filter((x) => x.pct === 100);
-  const lista = pestana === 'progreso' ? enProgreso : terminadas;
-  const ultima = enProgreso[0];
+  const enSubidos = props.vista === 'subidos';
+  const lista = enSubidos ? terminadas : enProgreso;
 
   async function confirmarEliminar(valor: string): Promise<void> {
     const p = porEliminar;
@@ -134,36 +130,26 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
     <section class="pantalla inicio" aria-labelledby="tituloGaleria">
       <header class="inicio-cabecera">
         <div class="inicio-titulo">
-          <h1 id="tituloGaleria">Mis láminas</h1>
-          <label class="ghost importar">
-            <input type="file" accept={ACEPTA_COPIAS} onChange={(e) => void importar(e.currentTarget)} />
-            Importar
-          </label>
+          <h1 id="tituloGaleria">{enSubidos ? 'Mis láminas' : 'En proceso'}</h1>
+          {enSubidos && (
+            <label class="ghost importar">
+              <input type="file" accept={ACEPTA_COPIAS} onChange={(e) => void importar(e.currentTarget)} />
+              Importar
+            </label>
+          )}
         </div>
         <p class="lede">
-          {proyectos.length === 0
-            ? 'Convierte cualquier foto en una lámina para colorear por números.'
-            : `${enProgreso.length} en progreso · ${terminadas.length} ${terminadas.length === 1 ? 'terminada' : 'terminadas'}`}
+          {enSubidos
+            ? proyectos.length === 0
+              ? 'Convierte cualquier foto en una lámina para colorear por números.'
+              : `${terminadas.length} ${terminadas.length === 1 ? 'terminada' : 'terminadas'}`
+            : enProgreso.length === 0
+              ? 'Aquí aparecen las láminas que dejas a medias.'
+              : `${enProgreso.length} a medias`}
         </p>
       </header>
 
-      {delDia && (
-        <div class="destacados">
-          <a class="continuar dia" href={`#/nueva/biblioteca/${delDia.id}`}>
-            <img src={urlBiblioteca(delDia.archivo)} alt="" />
-            <span class="continuar-texto">
-              <span class="continuar-etiqueta">Dibujo del día</span>
-              <strong>{delDia.titulo}</strong>
-              <span class="tarjeta-meta">{delDia.autor}</span>
-            </span>
-          </a>
-          <a class="ghost ancho explorar" href="#/biblioteca">
-            Explorar la biblioteca
-          </a>
-        </div>
-      )}
-
-      {proyectos.length === 0 ? (
+      {enSubidos && proyectos.length === 0 && (
         <div class="vacio">
           <div class="vacio-ilustracion" aria-hidden="true">
             <span style={{ background: '#F2B33D' }}>3</span>
@@ -176,40 +162,49 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
             Crear mi primera lámina
           </a>
         </div>
-      ) : (
-        <>
-          {ultima && pestana === 'progreso' && <Continuar p={ultima.p} pct={ultima.pct} />}
-          <div class="pestanas" role="tablist" aria-label="Filtrar láminas">
-            <button role="tab" aria-selected={pestana === 'progreso'} onClick={() => setPestana('progreso')}>
-              En progreso <span class="cuenta">{enProgreso.length}</span>
-            </button>
-            <button
-              role="tab"
-              aria-selected={pestana === 'terminadas'}
-              onClick={() => setPestana('terminadas')}
-            >
-              Terminadas <span class="cuenta">{terminadas.length}</span>
-            </button>
-          </div>
-          {lista.length === 0 ? (
-            <p class="vacio-pestana">
-              {pestana === 'progreso'
-                ? 'No tienes láminas a medias. ¿Empezamos otra?'
-                : 'Aquí aparecerán las láminas que completes.'}
-            </p>
-          ) : (
-            <ul class="tarjetas" key={pestana}>
-              {lista.map((x, i) => (
-                <Tarjeta key={x.p.id} p={x.p} pct={x.pct} i={i} alEliminar={() => setPorEliminar(x.p)} />
-              ))}
-            </ul>
-          )}
-        </>
       )}
 
-      <a class="fab" href="#/nueva" aria-label="Nueva lámina" title="Nueva lámina">
-        <IconoMas />
-      </a>
+      {enSubidos && proyectos.length > 0 && (
+        <a class="subir" href="#/nueva">
+          <span class="subir-icono" aria-hidden="true">
+            <IconoMas />
+          </span>
+          <span class="continuar-texto">
+            <strong>Subir una imagen</strong>
+            <span class="tarjeta-meta">Una foto o un dibujo para colorear</span>
+          </span>
+        </a>
+      )}
+
+      {enSubidos && delDia && (
+        <div class="destacados">
+          <a class="continuar dia" href={`#/nueva/biblioteca/${delDia.id}`}>
+            <img src={urlBiblioteca(delDia.archivo)} alt="" />
+            <span class="continuar-texto">
+              <span class="continuar-etiqueta">Dibujo del día</span>
+              <strong>{delDia.titulo}</strong>
+              <span class="tarjeta-meta">{delDia.autor}</span>
+            </span>
+          </a>
+        </div>
+      )}
+
+      {enSubidos && terminadas.length > 0 && <h2 class="grupo">Terminadas</h2>}
+      {!enSubidos && enProgreso.length === 0 && (
+        <div class="vacio">
+          <p>No tienes láminas a medias. ¿Empezamos otra?</p>
+          <a class="primary" href="#/nueva">
+            Subir una imagen
+          </a>
+        </div>
+      )}
+      {lista.length > 0 && (
+        <ul class="tarjetas" key={props.vista}>
+          {lista.map((x, i) => (
+            <Tarjeta key={x.p.id} p={x.p} pct={x.pct} i={i} alEliminar={() => setPorEliminar(x.p)} />
+          ))}
+        </ul>
+      )}
 
       {porEliminar && (
         <Dialogo titulo={`¿Eliminar «${porEliminar.nombre}»?`} alCerrar={(v) => void confirmarEliminar(v)}>
@@ -223,7 +218,7 @@ export function Inicio(props: { alEliminado: (id: string) => void }) {
         </Dialogo>
       )}
 
-      {!prefs.guiaVista && <Guia />}
+      {!prefs.guiaVista && guiaLista && <Guia />}
     </section>
   );
 }

@@ -1,4 +1,3 @@
-import { clamp } from '../core/pipeline';
 import type { Tablero } from '../render/board';
 import type { CapaNumeros } from '../render/numeros';
 import { formatoDuracion, porId, prefiereMenosMovimiento } from './dom';
@@ -31,10 +30,8 @@ export function celebrar(o: OpcionesFin): void {
   dlg.showModal();
 }
 
-/** Unos 20 % más lenta que la primera versión, para disfrutar el proceso. */
-const MS_POR_ZONA = 9.6;
-const DURACION_MIN = 3000;
-const DURACION_MAX = 9600;
+/** La repetición dura siempre lo mismo, sin importar cuántas zonas tenga la lámina. */
+const DURACION_REPETICION = 5000;
 
 /**
  * Repite el coloreado en el orden en que se pintó cada zona.
@@ -51,7 +48,7 @@ export function reproducir(
   numeros.visible = false;
   numeros.pedir();
   tablero.dibujar(estado);
-  const duracion = clamp(orden.length * MS_POR_ZONA, DURACION_MIN, DURACION_MAX);
+  const duracion = DURACION_REPETICION;
   const inicio = performance.now();
   let i = 0;
   let activo = true;

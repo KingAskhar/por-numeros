@@ -92,10 +92,17 @@ Regla de dependencias: `core/` no importa nada de `render/`, `ui/` ni `storage/`
 
 ```ts
 interface Opciones {
-  dificultad: 'facil' | 'media' | 'dificil' | 'experto'; // por defecto 'media'
-  revelarOriginal: boolean; // por defecto true
+  dificultad: 'auto' | 'facil' | 'media' | 'dificil' | 'experto'; // láminas nuevas: 'auto'
+  revelarOriginal: boolean; // siempre true en láminas nuevas
+  porBloques: boolean; // siempre true en láminas nuevas
+  lineasImpresas: boolean; // siempre true en láminas nuevas
+  pinturaLibre: boolean; // solo dibujos en blanco y negro: sin números, cualquier color
 }
-// La cantidad de colores NO es una opción: el pipeline la calcula según la imagen.
+// Al subir una imagen no se eligen opciones: se usan las de arriba. Solo si la imagen es un
+// dibujo en blanco y negro se pregunta «con números» o «pintura libre».
+// 'auto' (core/dificultad.ts): el worker mide la densidad de bordes en la vista previa y elige
+// fácil (< 0,1), media (< 0,4) o difícil; nunca experto. Con 'auto' la lámina tiene como
+// máximo 150 números (numerarConTope). Las láminas viejas conservan su dificultad.
 // Las opciones de la v1 (colores + detalle + suavizado) se convierten con normalizarOpciones().
 
 interface Lamina {
@@ -116,6 +123,7 @@ interface Proyecto {
   imagenFuente: Blob; // JPEG, lado mayor ≤ 1920 px
   opciones: Opciones;
   rellenas: Uint8Array; // 1 si la zona está pintada
+  coloresLibres?: Int32Array; // pintura libre: 0xRRGGBB por zona, -1 sin pintar
   miniatura: Blob;
 }
 ```
@@ -147,6 +155,8 @@ Pasos, en este orden:
 7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo (hasta 4 pasadas), y de halos de borde: radio < 2.6 y área < 3 × mínimo (hasta 3 pasadas). Luego repetir el paso 6.
 8. Componentes finales, transformada de distancia, y la etiqueta de cada zona en su punto más interior (polo de inaccesibilidad aproximado).
 9. Paleta: color promedio RGB de cada grupo, ordenada por luminancia, eliminando colores sin píxeles.
+
+Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original.
 
 Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarlos.
 
@@ -223,6 +233,8 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 3. ✅ APK con Capacitor 9 (`android/`), compilado también en GitHub Actions. Plugins: app (botón atrás), haptics, filesystem + share (guardar archivos). Tras cambiar la web: `npm run android:sync`.
 4. ✅ Menú, ajustes y guía inicial con Preact (el tablero y el núcleo siguen sin framework).
 5. ✅ Números agrupados: zonas grandes divididas y cada número concentrado en una parte de la imagen (sin avisos ni encuadres automáticos).
+6. ✅ Dibujos en blanco y negro: colores sugeridos con números o pintura libre (pipeline v7).
+7. ✅ Notas del usuario del 1 de diciembre de 2026: solo la lupa como ayuda (sin varita ni bomba), repetición de 5 s que vuelve al menú final, desvanecimiento al elegir un número, subir sin opciones con dificultad automática (máx. 150 colores), la imagen elegida se conserva al ir a otra pantalla, barra de navegación abajo (subidos, biblioteca, en proceso, configuración) y presentación al abrir la app.
 
 ## Cómo trabajar en este repo
 

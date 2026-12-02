@@ -290,6 +290,11 @@ input[type='range'] {
   box-shadow: 0 0 0 1px var(--line);
   will-change: transform;
 }
+.viewport canvas.fundido {
+  pointer-events: none;
+  box-shadow: none;
+  background: transparent;
+}
 .capa-numeros {
   position: absolute;
   inset: 0;
@@ -450,8 +455,10 @@ input[type='range'] {
   padding: 4px;
   cursor: pointer;
   background: conic-gradient(var(--accent) var(--p), var(--line) 0);
+  box-shadow: 0 0 0 0 transparent;
   transition:
-    transform 0.15s,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.3, 1.2),
+    box-shadow 0.25s ease-out,
     --p 0.35s ease-out;
 }
 .tray.muchos .swatch {
@@ -616,9 +623,4 @@ input[type='range'] {
 }
 .herramienta.agotado .insignia {
   background: var(--muted);
-}
-#zBomba[aria-pressed='true'] {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
 }

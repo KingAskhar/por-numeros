@@ -67,6 +67,28 @@ export function numerarPorBloques(
   };
 }
 
+/**
+ * Como `numerarPorBloques`, pero sin pasar de `maxTotal` números en toda la lámina: si se pasa,
+ * baja el tope por bloque (uniendo los tonos más parecidos) hasta que entre.
+ */
+export function numerarConTope(
+  paletaBase: RGB[],
+  remap: Int32Array,
+  colorBruto: Int32Array,
+  bloqueDeZona: Int32Array,
+  areaDeZona: Int32Array,
+  maxPorBloque: number,
+  maxTotal: number,
+): Numeracion {
+  let tope = maxPorBloque;
+  let n = numerarPorBloques(paletaBase, remap, colorBruto, bloqueDeZona, areaDeZona, tope);
+  while (n.paleta.length > maxTotal && tope > 1) {
+    tope = Math.max(1, Math.min(tope - 1, Math.floor((tope * maxTotal) / n.paleta.length)));
+    n = numerarPorBloques(paletaBase, remap, colorBruto, bloqueDeZona, areaDeZona, tope);
+  }
+  return n;
+}
+
 /** Une los tonos más parecidos de un bloque hasta que queden `max`; anota cada unión en `grupo`. */
 function reducirBloque(
   presentes: number[],

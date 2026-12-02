@@ -25,10 +25,12 @@ test('exportar una lámina, borrarla e importarla conserva el progreso', async (
   expect(archivo).toBeTruthy();
   const contenido = await readFile(archivo as string);
 
-  // Borra la lámina.
+  // Borra la lámina (está a medias, así que aparece en «En proceso»).
   await page.goto('/#/');
+  await page.getByRole('link', { name: 'En proceso' }).click();
   await page.getByRole('button', { name: /^Eliminar / }).click();
   await page.getByRole('button', { name: 'Eliminar', exact: true }).click();
+  await page.getByRole('link', { name: 'Subidos' }).click();
   await expect(page.getByRole('link', { name: 'Crear mi primera lámina' })).toBeVisible();
 
   // La importa y la abre: el progreso sigue ahí.
@@ -38,6 +40,7 @@ test('exportar una lámina, borrarla e importarla conserva el progreso', async (
     buffer: contenido,
   });
   await expect(page.locator('#aviso')).toContainText('Se importó 1 lámina');
+  await page.getByRole('link', { name: 'En proceso' }).click();
   await page.getByRole('link', { name: /^Abrir franjas/ }).click();
   await esperarLamina(page);
   await expect(page.locator('#progreso')).toHaveText(new RegExp(`^${progreso} %`));

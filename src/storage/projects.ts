@@ -1,4 +1,10 @@
-import { DIFICULTADES, type Dificultad, type Opciones, type Proyecto } from '../types';
+import {
+  DIFICULTADES,
+  type Dificultad,
+  type DificultadElegida,
+  type Opciones,
+  type Proyecto,
+} from '../types';
 import { abrirDb } from './db';
 
 /** Detalle de la versión 1 (colores + detalle) → dificultad. */
@@ -12,14 +18,16 @@ const DIFICULTAD_DE_DETALLE: Record<string, Dificultad> = {
 /** Acepta opciones de cualquier versión guardada y devuelve las actuales. */
 export function normalizarOpciones(crudo: unknown): Opciones {
   const o = (crudo ?? {}) as Record<string, unknown>;
-  const dificultad = DIFICULTADES.includes(o.dificultad as Dificultad)
-    ? (o.dificultad as Dificultad)
-    : (DIFICULTAD_DE_DETALLE[String(o.detalle ?? o.detail)] ?? 'media');
+  const dificultad: DificultadElegida =
+    o.dificultad === 'auto' || DIFICULTADES.includes(o.dificultad as Dificultad)
+      ? (o.dificultad as DificultadElegida)
+      : (DIFICULTAD_DE_DETALLE[String(o.detalle ?? o.detail)] ?? 'media');
   return {
     dificultad,
     revelarOriginal: (o.revelarOriginal ?? o.reveal) !== false,
     porBloques: o.porBloques !== false,
     lineasImpresas: o.lineasImpresas !== false,
+    pinturaLibre: o.pinturaLibre === true,
   };
 }
 
@@ -45,7 +53,10 @@ export async function eliminarProyecto(id: string): Promise<void> {
 }
 
 export type CambiosProgreso = Partial<
-  Pick<Proyecto, 'rellenas' | 'orden' | 'miniatura' | 'tiempoMs' | 'ayudasUsadas' | 'versionPipeline'>
+  Pick<
+    Proyecto,
+    'rellenas' | 'orden' | 'miniatura' | 'tiempoMs' | 'ayudasUsadas' | 'versionPipeline' | 'coloresLibres'
+  >
 >;
 
 /** Actualiza el progreso sin reescribir la imagen fuente desde la interfaz. */

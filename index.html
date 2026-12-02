@@ -47,26 +47,6 @@
         <button class="ghost" id="btnResultado" aria-pressed="false">Ver resultado</button>
         <button class="ghost" id="btnDescargar">Descargar</button>
       </div>
-      <div class="bar-actions" id="accionesGaleria">
-        <a class="icono-barra" href="#/configuracion" aria-label="Configuración" title="Configuración">
-          <svg
-            viewBox="0 0 24 24"
-            width="22"
-            height="22"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-            />
-          </svg>
-        </a>
-      </div>
     </header>
 
     <main id="main">
@@ -116,47 +96,6 @@
             </svg>
             <span class="insignia" aria-hidden="true">2</span>
           </button>
-          <button
-            id="zVarita"
-            class="herramienta"
-            aria-label="Varita: pinta todas las zonas del número elegido"
-            title="Varita: pinta todas las zonas del número elegido"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 17l9-9" />
-              <path d="M14 2v3M12.5 3.5h3M17 6v2M16 7h2M10 3v1.5M9.25 3.75h1.5" />
-            </svg>
-            <span class="insignia" aria-hidden="true">2</span>
-          </button>
-          <button
-            id="zBomba"
-            class="herramienta"
-            aria-pressed="false"
-            aria-label="Bomba: toca la lámina para pintar alrededor"
-            title="Bomba: toca la lámina para pintar alrededor"
-          >
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="9" cy="12" r="5.5" />
-              <path d="M12.5 7.5l2-2M14.5 5.5l1 1M15.5 3v1.5M17 4.5h1.5" />
-            </svg>
-            <span class="insignia" aria-hidden="true">2</span>
-          </button>
         </div>
       </section>
 
@@ -168,6 +107,75 @@
     </main>
 
     <nav class="tray" id="bandeja" aria-label="Colores" hidden></nav>
+    <nav class="navegacion" id="navegacion" aria-label="Secciones">
+      <a href="#/" data-seccion="subidos">
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 16V4M7 9l5-5 5 5" />
+          <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+        </svg>
+        <span>Subidos</span>
+      </a>
+      <a href="#/biblioteca" data-seccion="biblioteca">
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 19V5a1 1 0 0 1 1-1h4v16H5a1 1 0 0 1-1-1zM9 4h4v16H9zM14.5 5.2l3.6-1 3.4 14.5-3.6 1z" />
+        </svg>
+        <span>Biblioteca</span>
+      </a>
+      <a href="#/proceso" data-seccion="proceso">
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14.5 4.5l5 5L9 20H4v-5z" />
+          <path d="M12.5 6.5l5 5" />
+        </svg>
+        <span>En proceso</span>
+      </a>
+      <a href="#/configuracion" data-seccion="configuracion">
+        <svg
+          viewBox="0 0 24 24"
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.9"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" />
+        </svg>
+        <span>Configuración</span>
+      </a>
+    </nav>
 
     <dialog class="hoja" id="dlgDescargas" aria-labelledby="tituloDescargas">
       <form method="dialog">
@@ -206,6 +214,16 @@
         <button class="ghost" value="galeria">Volver a mis láminas</button>
       </form>
     </dialog>
+
+    <div class="presentacion" id="presentacion" aria-hidden="true">
+      <div class="presentacion-logo">
+        <i style="--c: #f2b33d; --n: 0"></i>
+        <i style="--c: #2f5bea; --n: 1"></i>
+        <i style="--c: #e0533f; --n: 2"></i>
+        <i class="presentacion-cuatro" style="--c: #3fae6a; --n: 3"><b>4</b></i>
+      </div>
+      <span class="presentacion-nombre">Por números</span>
+    </div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

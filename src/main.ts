@@ -7,6 +7,7 @@ import { VERSION_PIPELINE } from './core/pipeline';
 import { guardarProyecto, migrarDesdePrototipo, nuevoId, obtenerProyecto } from './storage/projects';
 import type { Etapa, Lamina, Opciones, Proyecto } from './types';
 import { cuadro, ocupado, porId } from './ui/dom';
+import { mostrarPresentacion } from './ui/presentacion';
 import {
   desmontarMenu,
   montarBiblioteca,
@@ -18,7 +19,8 @@ import { abrirJuego, type Juego } from './ui/juego';
 import { conectarBotonAtras } from './ui/nativo';
 import { aplicarPreferencias } from './ui/preferencias';
 import { aviso } from './ui/toast';
-import { mostrarPantalla } from './ui/toolbar';
+import { registrarRutaAnterior } from './ui/app/navegacion';
+import { marcarSeccion, mostrarPantalla, type Seccion } from './ui/toolbar';
 import { procesarEnWorker } from './worker/cliente';
 
 const TEXTO_ETAPA: Record<Etapa, string> = {
@@ -54,11 +56,12 @@ function turnoActual(): () => boolean {
 }
 
 /** Pantallas de menú (Preact): inicio, nueva lámina y configuración. */
-async function irAMenu(montar: () => void): Promise<void> {
+async function irAMenu(seccion: Seccion, montar: () => void): Promise<void> {
   const vigente = turnoActual();
   await cerrarJuego();
   if (!vigente()) return;
   mostrarPantalla('menu');
+  marcarSeccion(seccion);
   montar();
   porId('pantallas').scrollTop = 0; // cada pantalla empieza arriba
 }
@@ -153,19 +156,25 @@ function enrutar(): void {
   const obra = /^#\/nueva\/biblioteca\/([\w-]+)$/.exec(h);
   if (m) void irALamina(m[1]);
   else if (obra)
-    void irAMenu(() =>
+    void irAMenu('biblioteca', () =>
       montarNuevaLamina((imagen, opciones) => void crearProyecto(imagen, opciones), obra[1]),
     );
-  else if (h === '#/biblioteca') void irAMenu(montarBiblioteca);
+  else if (h === '#/biblioteca') void irAMenu('biblioteca', montarBiblioteca);
   else if (h === '#/nueva')
-    void irAMenu(() => montarNuevaLamina((imagen, opciones) => void crearProyecto(imagen, opciones)));
-  else if (h === '#/configuracion') void irAMenu(montarConfiguracion);
-  else void irAMenu(() => montarInicio(alEliminado));
+    void irAMenu('subidos', () =>
+      montarNuevaLamina((imagen, opciones) => void crearProyecto(imagen, opciones)),
+    );
+  else if (h === '#/configuracion') void irAMenu('configuracion', montarConfiguracion);
+  else if (h === '#/proceso') void irAMenu('proceso', () => montarInicio('proceso', alEliminado));
+  else void irAMenu('subidos', () => montarInicio('subidos', alEliminado));
 }
 
 aplicarPreferencias();
 conectarBotonAtras();
-window.addEventListener('hashchange', enrutar);
+window.addEventListener('hashchange', (e) => {
+  registrarRutaAnterior(new URL(e.oldURL).hash || '#/');
+  enrutar();
+});
 window.addEventListener('pagehide', () => void cerrarJuego());
 // Al volver desde la caché de navegación (bfcache) el juego ya se cerró: se vuelve a abrir.
 window.addEventListener('pageshow', (e) => {
@@ -176,3 +185,4 @@ void migrarDesdePrototipo(new Blob()).then((migrada) => {
   if (migrada) aviso('Se importó la lámina que tenías en el prototipo');
   enrutar();
 });
+mostrarPresentacion();

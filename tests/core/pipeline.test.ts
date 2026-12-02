@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { DIFICULTAD, dimensionesTrabajo, escalaPantalla, procesar } from '../../src/core/pipeline';
 import { componentes } from '../../src/core/regions';
-import type { Lamina, Opciones } from '../../src/types';
+import type { Lamina, OpcionesProceso } from '../../src/types';
 import { circulos, degradado, franjas, imagen, ruidosa } from './sinteticas';
 
-const opc = (o: Partial<Opciones> = {}): Opciones => ({
+const opc = (o: Partial<OpcionesProceso> = {}): OpcionesProceso => ({
   dificultad: 'facil',
   revelarOriginal: true,
   porBloques: true,

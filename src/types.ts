@@ -3,23 +3,34 @@ export type Dificultad = 'facil' | 'media' | 'dificil' | 'experto';
 
 export const DIFICULTADES: Dificultad[] = ['facil', 'media', 'dificil', 'experto'];
 
+/** «auto»: la app elige la dificultad según lo detallada que es la imagen (lo normal en láminas nuevas). */
+export type DificultadElegida = Dificultad | 'auto';
+
 export type RGB = [number, number, number];
 
 export interface Opciones {
-  dificultad: Dificultad;
+  dificultad: DificultadElegida;
   /** por defecto true */
   revelarOriginal: boolean;
   /** numerar por bloques (cara, cuerpo, fondo…) en lugar de por color en toda la imagen; por defecto true */
   porBloques: boolean;
   /** imprimir las líneas del dibujo (trazos oscuros y delgados) como en un libro para colorear; por defecto true */
   lineasImpresas: boolean;
+  /** dibujos en blanco y negro: pintar cada zona con el color que se quiera, sin números */
+  pinturaLibre: boolean;
 }
 
 export const OPCIONES_POR_DEFECTO: Opciones = {
-  dificultad: 'media',
+  dificultad: 'auto',
   revelarOriginal: true,
   porBloques: true,
   lineasImpresas: true,
+  pinturaLibre: false,
+};
+
+/** Lo que necesita el procesador: la dificultad ya resuelta. */
+export type OpcionesProceso = Pick<Opciones, 'revelarOriginal' | 'porBloques' | 'lineasImpresas'> & {
+  dificultad: Dificultad;
 };
 
 /**
@@ -67,6 +78,8 @@ export interface Lamina {
   bloqueDeColor: Int32Array;
   /** W*H, opacidad 0–255 de las líneas del dibujo impresas (todo 0 si no hay) */
   tinta: Uint8Array;
+  /** true si la imagen era un dibujo en blanco y negro: los colores son sugeridos, no los de la imagen */
+  esDibujo: boolean;
   etiquetas: Etiquetas;
   /** minX, minY, maxX, maxY (inclusive) por zona, en píxeles de trabajo */
   bbox: Int32Array;
@@ -90,11 +103,13 @@ export interface Proyecto {
   rellenas: Uint8Array;
   /** ids de zona en el orden en que se pintaron (para la repetición final) */
   orden: Int32Array;
+  /** pintura libre: color elegido por zona (0xRRGGBB, -1 sin pintar); falta en las demás láminas */
+  coloresLibres?: Int32Array;
   miniatura: Blob;
   versionPipeline: number;
   /** milisegundos coloreando */
   tiempoMs: number;
-  /** ayudas gastadas en este dibujo (buscar, bomba o varita); falta en láminas anteriores */
+  /** ayudas gastadas en este dibujo (buscar); falta en láminas anteriores */
   ayudasUsadas?: number;
 }
 

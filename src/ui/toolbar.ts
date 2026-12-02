@@ -8,7 +8,17 @@ export function mostrarPantalla(p: Pantalla): void {
   porId('juego').hidden = p !== 'juego';
   porId('bandeja').hidden = p !== 'juego';
   porId('accionesJuego').hidden = p !== 'juego';
-  porId('accionesGaleria').hidden = p !== 'menu';
+  porId('navegacion').hidden = p !== 'menu';
+}
+
+export type Seccion = 'subidos' | 'biblioteca' | 'proceso' | 'configuracion';
+
+/** Marca la sección activa en la barra de navegación de abajo. */
+export function marcarSeccion(s: Seccion | null): void {
+  for (const a of porId('navegacion').querySelectorAll<HTMLElement>('a[data-seccion]')) {
+    if (a.dataset.seccion === s) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
 }
 
 export function mostrarProgreso(texto: string): void {

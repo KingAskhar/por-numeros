@@ -22,9 +22,12 @@ export class Bandeja {
   private readonly completos: boolean[];
   /** En la primera actualización los colores ya completos se ocultan sin animación. */
   private esCargaInicial = true;
+  /** pintura libre: colores sin número ni progreso, que nunca se acaban */
+  private readonly libre: boolean;
 
-  constructor(nav: HTMLElement, paleta: RGB[], alElegir: (i: number) => void) {
+  constructor(nav: HTMLElement, paleta: RGB[], alElegir: (i: number) => void, libre = false) {
     this.nav = nav;
+    this.libre = libre;
     nav.textContent = '';
     nav.classList.remove('abierta', 'completa');
     nav.classList.toggle('muchos', paleta.length > UMBRAL_MUCHOS);
@@ -71,7 +74,24 @@ export class Bandeja {
     if (!abierta) this.enfocar(this.botones.findIndex((b) => b.getAttribute('aria-pressed') === 'true'));
   }
 
+  /** Pintura libre: solo marca el color elegido. */
+  private marcarLibre(seleccionado: number): void {
+    this.botones.forEach((b, i) => {
+      b.style.setProperty('--p', '0deg');
+      b.setAttribute('aria-pressed', i === seleccionado ? 'true' : 'false');
+      b.setAttribute('aria-label', `Color ${i + 1}`);
+    });
+    if (this.expandir) {
+      this.expandir.innerHTML = ICONO_EXPANDIR;
+      this.expandir.setAttribute('aria-label', 'Ver todos los colores');
+    }
+  }
+
   actualizar(totales: Int32Array, hechos: Int32Array, seleccionado: number): void {
+    if (this.libre) {
+      this.marcarLibre(seleccionado);
+      return;
+    }
     let pendientes = 0;
     this.botones.forEach((b, i) => {
       const t = totales[i];

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CATEGORIAS, cargarBiblioteca, type ObraBiblioteca, urlBiblioteca } from './biblioteca-datos';
-import { IconoAtras } from './componentes';
 
 /** Biblioteca de obras de dominio público, por categorías, con sus créditos. */
 export function Biblioteca() {
@@ -15,11 +14,8 @@ export function Biblioteca() {
   return (
     <section class="pantalla biblioteca">
       <div class="biblioteca-contenido">
-        <a class="volver" href="#/">
-          <IconoAtras /> Mis láminas
-        </a>
         <h1>Biblioteca</h1>
-        <p class="lede">Obras de dominio público para pintar. Toca una para elegir la dificultad.</p>
+        <p class="lede">Obras de dominio público para pintar. Toca una para empezar a pintarla.</p>
 
         <div class="pestanas desplazable" role="tablist" aria-label="Categorías">
           {CATEGORIAS.map((c) => (

@@ -20,6 +20,8 @@ interface ProyectoSerializado {
   /** base64 */
   rellenas: string;
   orden: number[];
+  /** pintura libre: color por zona (0xRRGGBB, -1 sin pintar) */
+  coloresLibres?: number[];
   /** data:image/…;base64,… */
   imagen: string;
   miniatura: string;
@@ -78,6 +80,7 @@ export async function exportarProyectos(proyectos: Proyecto[]): Promise<Blob> {
       ayudasUsadas: p.ayudasUsadas ?? 0,
       rellenas: bytesABase64(p.rellenas),
       orden: Array.from(p.orden),
+      ...(p.coloresLibres ? { coloresLibres: Array.from(p.coloresLibres) } : {}),
       imagen: await blobADataUrl(p.imagenFuente),
       miniatura: await blobADataUrl(p.miniatura),
     });
@@ -95,6 +98,9 @@ export async function exportarProyectos(proyectos: Proyecto[]): Promise<Blob> {
 
 const esNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const esTexto = (v: unknown): v is string => typeof v === 'string';
+
+const coloresLibresValidos = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.every((c) => Number.isInteger(c) && c >= -1 && c <= 0xffffff);
 
 /** Valida una lámina del archivo y la convierte; lanza un Error si algo no cuadra. */
 function aProyecto(x: unknown): Proyecto {
@@ -130,6 +136,7 @@ function aProyecto(x: unknown): Proyecto {
     versionPipeline: o.versionPipeline,
     tiempoMs: Math.max(0, o.tiempoMs),
     ayudasUsadas: esNumero(o.ayudasUsadas) ? Math.max(0, Math.floor(o.ayudasUsadas)) : 0,
+    ...(coloresLibresValidos(o.coloresLibres) ? { coloresLibres: Int32Array.from(o.coloresLibres) } : {}),
   };
 }
 

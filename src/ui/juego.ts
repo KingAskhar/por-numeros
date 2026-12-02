@@ -1,6 +1,7 @@
 import { AnimadorRelleno } from '../render/animacion';
 import { COLOR_RESALTE, COLOR_RESALTE_FUERTE, Tablero, type EstadoTablero } from '../render/board';
 import { laminaPNG, laminaSVG, miniatura, resultadoPNG } from '../render/export';
+import { Fundido } from '../render/fundido';
 import { CapaNumeros } from '../render/numeros';
 import { laminaPDF } from '../render/pdf';
 import { Viewport } from '../render/viewport';
@@ -11,6 +12,7 @@ import { porId, vibrar } from './dom';
 import { guardarCopiaLamina } from './copias';
 import { compartirArchivo, guardarArchivo } from './nativo';
 import { Bandeja } from './palette';
+import { empaquetarRgb, PALETA_LIBRE } from './paleta-libre';
 import { sonarColorCompleto, sonarError, sonarFin, sonarZona } from './sonido';
 import { preferencias } from './preferencias';
 import { aviso } from './toast';
@@ -23,8 +25,6 @@ const PAUSA_MAX_MS = 120_000;
 const ZOOM_PASO = 1.5;
 const DESPLAZAMIENTO_TECLA = 60;
 const AYUDAS_POR_DIBUJO = 2;
-/** Radio de la bomba, como fracción de la diagonal de la imagen. */
-const RADIO_BOMBA = 0.09;
 const VIBRACION_ZONA_MS = 8;
 const VIBRACION_COLOR_MS = 30;
 
@@ -54,6 +54,11 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   for (let z = 0; z < R; z++) if (rellenas[z] && !enOrden.has(z)) orden.push(z);
   const hechos = new Int32Array(P);
   for (let z = 0; z < R; z++) if (rellenas[z]) hechos[lamina.colorDeZona[z]]++;
+  /** Pintura libre (solo dibujos en blanco y negro): cualquier color en cualquier zona, sin números. */
+  const libre = proyecto.opciones.pinturaLibre && lamina.esDibujo;
+  const coloresLibres = new Int32Array(R).fill(-1);
+  if (libre && progresoValido && proyecto.coloresLibres?.length === R)
+    coloresLibres.set(proyecto.coloresLibres);
   if (!progresoValido && proyecto.rellenas.length > 0) {
     aviso('La lámina cambió de versión: el progreso anterior no coincide y se reinició');
   }
@@ -65,7 +70,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   let marcaTiempo = performance.now();
   let temporizadorGuardar = 0;
   let cancelarRepeticion: (() => void) | null = null;
-  let bombaArmada = false;
   let ayudasUsadas = progresoValido ? (proyecto.ayudasUsadas ?? 0) : 0;
   let cerrado = false;
 
@@ -73,24 +77,28 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   const senal = { signal: ac.signal };
   const canvas = porId<HTMLCanvasElement>('tablero');
   const contenedor = porId('viewport');
-  const revelar = proyecto.opciones.revelarOriginal && datos.fuente !== null;
+  // En un dibujo en blanco y negro la imagen original no tiene colores que revelar.
+  const revelar = proyecto.opciones.revelarOriginal && !lamina.esDibujo && datos.fuente !== null;
   const tablero = new Tablero(
     canvas,
     lamina,
     revelar ? datos.fuente : null,
     preferencias().resaltadoFuerte ? COLOR_RESALTE_FUERTE : COLOR_RESALTE,
   );
+  if (libre) tablero.usarColoresLibres(coloresLibres);
   const vista = new Viewport(contenedor, canvas, () => numeros.pedir());
   const numeros = new CapaNumeros(porId('capaNumeros'), vista);
-  numeros.lamina = lamina;
+  numeros.lamina = libre ? null : lamina;
   numeros.rellenas = rellenas;
   numeros.visible = true;
   vista.configurar(canvas.width, canvas.height);
-  const bandeja = new Bandeja(porId('bandeja'), lamina.paleta, elegir);
+  const coloresBandeja = libre ? PALETA_LIBRE : lamina.paleta;
+  const bandeja = new Bandeja(porId('bandeja'), coloresBandeja, elegir, libre);
+  const fundido = new Fundido(canvas);
 
   const estado = (): EstadoTablero => ({
     rellenas,
-    seleccionado,
+    seleccionado: libre ? -1 : seleccionado,
     modo: vistaResultado ? 'resultado' : 'juego',
   });
   const animador = new AnimadorRelleno(tablero, estado);
@@ -109,10 +117,15 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   function elegir(i: number): void {
     if (cancelarRepeticion) return;
     seleccionado = i;
+    if (libre) {
+      bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
+      bandeja.enfocar(i);
+      return;
+    }
     refrescarProgreso();
     bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
     bandeja.enfocar(i);
-    redibujar();
+    fundido.cambiar(redibujar);
   }
 
   function siguienteIncompleto(): boolean {
@@ -185,8 +198,8 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   function tocar(cx: number, cy: number): void {
     if (vistaResultado || cancelarRepeticion) return;
-    if (bombaArmada) {
-      explotarBomba(cx, cy);
+    if (libre) {
+      pintarLibre(cx, cy);
       return;
     }
     const z = zonaEn(cx, cy);
@@ -199,6 +212,31 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       return;
     }
     pintar(z, cx, cy);
+  }
+
+  /** Pintura libre: la zona tocada toma el color elegido (también si ya estaba pintada de otro). */
+  function pintarLibre(cx: number, cy: number): void {
+    const p = vista.aTablero(cx, cy);
+    const x = Math.floor(p.x / K);
+    const y = Math.floor(p.y / K);
+    if (x < 0 || y < 0 || x >= W || y >= lamina.alto) return;
+    const z = lamina.zonaDePixel[y * W + x];
+    const color = empaquetarRgb(PALETA_LIBRE[seleccionado]);
+    if (rellenas[z] && coloresLibres[z] === color) return;
+    const nueva = !rellenas[z];
+    coloresLibres[z] = color;
+    if (nueva) {
+      rellenas[z] = 1;
+      orden.push(z);
+      hechos[lamina.colorDeZona[z]]++;
+      desdeMiniatura++;
+    }
+    animador.iniciar(z, p.x / K, p.y / K);
+    vibrar(VIBRACION_ZONA_MS);
+    sonarZona();
+    refrescarProgreso();
+    programarGuardado();
+    if (nueva && orden.length === R) terminar();
   }
 
   /** Gasta una ayuda si quedan; si no, avisa y devuelve false. */
@@ -214,7 +252,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     return true;
   }
 
-  /** Las tres ayudas (buscar, varita, bomba) comparten el mismo contador. */
+  /** Ayudas de la lupa que quedan en este dibujo. */
   function mostrarAyudas(): void {
     const quedan = AYUDAS_POR_DIBUJO - ayudasUsadas;
     for (const boton of document.querySelectorAll<HTMLElement>('#juego .herramienta')) {
@@ -223,55 +261,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       boton.classList.toggle('agotado', quedan === 0);
     }
     porId('zLupa').setAttribute('aria-label', `Ayuda: llevar a una zona pendiente (quedan ${quedan})`);
-  }
-
-  /** Varita: pinta todas las zonas pendientes del número elegido. */
-  function varita(): void {
-    if (vistaResultado || cancelarRepeticion) return;
-    const pendientes: number[] = [];
-    for (let z = 0; z < R; z++)
-      if (!rellenas[z] && lamina.colorDeZona[z] === seleccionado) pendientes.push(z);
-    if (!pendientes.length) {
-      aviso('Elige un número que tenga zonas pendientes');
-      return;
-    }
-    if (!gastarAyuda()) return;
-    const { x, y } = lamina.etiquetas;
-    for (const z of pendientes) pintarDesde(z, x[z] + 0.5, y[z] + 0.5);
-  }
-
-  /** Bomba: el botón la arma; el siguiente toque en la lámina pinta las zonas pendientes alrededor. */
-  function alternarBomba(): void {
-    if (vistaResultado || cancelarRepeticion) return;
-    if (!bombaArmada && ayudasUsadas >= AYUDAS_POR_DIBUJO) {
-      aviso('Ya usaste las ayudas de este dibujo');
-      return;
-    }
-    bombaArmada = !bombaArmada;
-    porId('zBomba').setAttribute('aria-pressed', String(bombaArmada));
-    if (bombaArmada) aviso('Toca la lámina donde quieras pintar');
-  }
-
-  function explotarBomba(cx: number, cy: number): void {
-    bombaArmada = false;
-    porId('zBomba').setAttribute('aria-pressed', 'false');
-    const p = vista.aTablero(cx, cy);
-    const bx = p.x / K;
-    const by = p.y / K;
-    const radio = Math.hypot(W, lamina.alto) * RADIO_BOMBA;
-    const alcanzadas: number[] = [];
-    for (let z = 0; z < R; z++) {
-      if (rellenas[z]) continue;
-      const d = Math.hypot(lamina.etiquetas.x[z] + 0.5 - bx, lamina.etiquetas.y[z] + 0.5 - by);
-      if (d <= radio) alcanzadas.push(z);
-    }
-    if (!alcanzadas.length) {
-      aviso('Ahí no quedan zonas por pintar');
-      return;
-    }
-    if (!gastarAyuda()) return;
-    vibrar(VIBRACION_COLOR_MS);
-    for (const z of alcanzadas) pintarDesde(z, bx, by);
   }
 
   /**
@@ -284,7 +273,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     for (let z = 0; z < R; z++) {
       if (rellenas[z]) continue;
       const area = lamina.areaDeZona[z];
-      if (lamina.colorDeZona[z] === seleccionado) {
+      if (libre || lamina.colorDeZona[z] === seleccionado) {
         if (mejor < 0 || area < lamina.areaDeZona[mejor]) mejor = z;
       } else if (mejorDeOtro < 0 || area < lamina.areaDeZona[mejorDeOtro]) mejorDeOtro = z;
     }
@@ -327,6 +316,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       ayudasUsadas,
       versionPipeline: lamina.versionPipeline,
     };
+    if (libre) cambios.coloresLibres = coloresLibres.slice();
     try {
       if (conMiniatura && !vistaResultado && !cancelarRepeticion) {
         cambios.miniatura = await miniatura(canvas);
@@ -357,7 +347,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
         await guardarArchivo(laminaSVG(lamina, proyecto.nombre), `${base}-lamina.svg`);
       else if (tipo === 'lamina') await guardarArchivo(await laminaPNG(lamina), `${base}-lamina.png`);
       else {
-        const png = await resultadoPNG(lamina, revelar ? datos.fuente : null);
+        const png = await resultadoPNG(lamina, revelar ? datos.fuente : null, libre ? coloresLibres : null);
         await guardarArchivo(png, `${base}-resultado.png`);
       }
     } catch (e) {
@@ -369,7 +359,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   /** Comparte la imagen terminada con el menú del sistema (o la descarga si no hay). */
   async function compartirObra(): Promise<void> {
     try {
-      const png = await resultadoPNG(lamina, revelar ? datos.fuente : null);
+      const png = await resultadoPNG(lamina, revelar ? datos.fuente : null, libre ? coloresLibres : null);
       const minutos = Math.max(1, Math.round(tiempoMs / 60000));
       await compartirArchivo(
         png,
@@ -386,6 +376,12 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     void guardar(true);
     vista.ajustar();
     sonarFin();
+    mostrarFin();
+  }
+
+  /** Menú de lámina completa; después de ver la repetición vuelve a aparecer. */
+  function mostrarFin(): void {
+    if (cerrado) return;
     celebrar({
       tiempoMs,
       zonas: R,
@@ -396,6 +392,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
         cancelarRepeticion = reproducir(tablero, numeros, orden, () => {
           cancelarRepeticion = null;
           redibujar();
+          mostrarFin();
         });
       },
       alCompartir: () => {
@@ -419,8 +416,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   porId('zMenos').addEventListener('click', () => vista.zoomCentro(1 / ZOOM_PASO), senal);
   porId('zAjustar').addEventListener('click', () => vista.ajustar(), senal);
   porId('zLupa').addEventListener('click', lupa, senal);
-  porId('zVarita').addEventListener('click', varita, senal);
-  porId('zBomba').addEventListener('click', alternarBomba, senal);
   const btnResultado = porId('btnResultado');
   btnResultado.setAttribute('aria-pressed', 'false');
   btnResultado.addEventListener(
@@ -457,8 +452,8 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
         ArrowRight: () => vista.desplazar(-DESPLAZAMIENTO_TECLA, 0),
         ArrowUp: () => vista.desplazar(0, DESPLAZAMIENTO_TECLA),
         ArrowDown: () => vista.desplazar(0, -DESPLAZAMIENTO_TECLA),
-        '[': () => elegir((seleccionado + P - 1) % P),
-        ']': () => elegir((seleccionado + 1) % P),
+        '[': () => elegir((seleccionado + coloresBandeja.length - 1) % coloresBandeja.length),
+        ']': () => elegir((seleccionado + 1) % coloresBandeja.length),
       };
       const accion = acciones[e.key];
       if (accion) {
@@ -490,7 +485,8 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   // ---------- arranque ----------
   seleccionado = 0;
-  if (!siguienteIncompleto()) elegir(0);
+  if (libre || !siguienteIncompleto()) elegir(0);
+  if (libre) redibujar(); // en pintura libre elegir un color no redibuja
   vista.ajustar();
   refrescarProgreso();
   mostrarAyudas();
@@ -504,6 +500,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       const dlgFin = porId<HTMLDialogElement>('dlgFin');
       if (dlgFin.open) dlgFin.close();
       animador.detener();
+      fundido.detener();
       cancelarRepeticion?.();
       ac.abort();
       quitarGestos();

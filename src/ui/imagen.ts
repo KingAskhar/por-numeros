@@ -1,3 +1,5 @@
+import { vistaPrevia } from '../worker/previa';
+
 const LADO_MAX_FUENTE = 1920;
 const CALIDAD_JPEG = 0.88;
 const EXTENSIONES = /\.(jpe?g|png|webp|gif|bmp|avif|hei[cf])$/;
@@ -107,4 +109,14 @@ function cargarImagen(src: string): Promise<HTMLImageElement> {
     im.onerror = () => rej(new Error('No se pudo decodificar la imagen'));
     im.src = src;
   });
+}
+
+/** ¿La imagen es un dibujo de líneas en blanco y negro? (la misma revisión que hace el worker) */
+export async function esDibujoEnBlancoYNegro(blob: Blob): Promise<boolean> {
+  const bmp = await createImageBitmap(blob);
+  try {
+    return vistaPrevia(bmp).esDibujo;
+  } finally {
+    bmp.close();
+  }
 }

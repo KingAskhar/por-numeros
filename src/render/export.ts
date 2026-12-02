@@ -62,9 +62,15 @@ export async function laminaPNG(l: Lamina): Promise<Blob> {
 }
 
 /** Resultado coloreado completo en PNG (con la imagen original si se pinta revelándola). */
-export function resultadoPNG(l: Lamina, fuente: CanvasImageSource | null): Promise<Blob> {
+export function resultadoPNG(
+  l: Lamina,
+  fuente: CanvasImageSource | null,
+  coloresLibres: Int32Array | null = null,
+): Promise<Blob> {
   const { c } = lienzo(l.ancho * l.escala, l.alto * l.escala);
-  new Tablero(c, l, fuente).dibujar({ rellenas: new Uint8Array(0), seleccionado: -1, modo: 'resultado' });
+  const t = new Tablero(c, l, fuente);
+  t.usarColoresLibres(coloresLibres);
+  t.dibujar({ rellenas: new Uint8Array(0), seleccionado: -1, modo: 'resultado' });
   return aBlob(c);
 }
 

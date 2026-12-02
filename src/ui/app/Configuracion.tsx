@@ -7,6 +7,10 @@ import { cambiarPreferencias, usePreferencias } from '../preferencias';
 import { aviso } from '../toast';
 import { IconoAtras, Interruptor } from './componentes';
 import { Guia } from './Guia';
+import { rutaAnterior, volverAtras } from './navegacion';
+
+/** Pantallas que no están en la barra de abajo: desde ellas se ofrece «Volver». */
+const FUERA_DE_LA_BARRA = /^#\/(nueva|lamina)(\/|$)/;
 
 const TEMAS: { valor: Tema; nombre: string }[] = [
   { valor: 'sistema', nombre: 'Sistema' },
@@ -18,6 +22,7 @@ export function Configuracion() {
   const p = usePreferencias();
   const [verGuia, setVerGuia] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [vieneDeOtraPantalla] = useState(() => FUERA_DE_LA_BARRA.test(rutaAnterior() ?? ''));
 
   async function copiaCompleta(): Promise<void> {
     setOcupado(true);
@@ -46,9 +51,11 @@ export function Configuracion() {
   return (
     <section class="pantalla configuracion">
       <div class="nueva-contenido">
-        <a class="volver" href="#/">
-          <IconoAtras /> Mis láminas
-        </a>
+        {vieneDeOtraPantalla && (
+          <a class="volver" href="#/" onClick={volverAtras}>
+            <IconoAtras /> Volver
+          </a>
+        )}
         <h1>Configuración</h1>
 
         <h2 class="grupo">Al pintar</h2>
