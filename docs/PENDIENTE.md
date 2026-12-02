@@ -4,7 +4,7 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.4.0** (Releases de GitHub), con la biblioteca incluida.
+- Última versión publicada para Android: **v0.5.0** (Releases de GitHub), con la biblioteca incluida.
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
@@ -24,14 +24,13 @@ Falta:
 - Ojo: `dore-hipogrifo` y `haeckel-polillas` son en blanco y negro (necesitan el modo dibujo de la sección 2). Las dos egipcias son copias de pinturas de tumbas hechas a inicios del siglo XX que el Met marca como dominio público.
 - La v0.4.0 ya incluye las 31 obras (APK de ~17 MB); si se quitan obras tras revisarlas, publicar una versión nueva.
 
-## 2. Dibujos en blanco y negro — hecho (sin publicar)
+## 2. Dibujos en blanco y negro — hecho (publicado en v0.5.0)
 
 Colores sugeridos con números y pintura libre funcionando (procesador v7). Junto con esto se aplicaron las notas del usuario del 1 de diciembre: solo lupa, repetición de 5 s que vuelve al menú, desvanecimiento al elegir número, subir sin opciones con dificultad automática (máx. 150 colores), imagen conservada al ir a otra pantalla, barra de navegación abajo y presentación al abrir.
 
 Falta:
 
 - Instalar los navegadores de Playwright en este equipo (`npx playwright install chromium`) y correr `npm run test:e2e` (las pruebas ya están actualizadas).
-- Publicar una versión nueva para Android (0.5.0).
 - Las dos obras en grises de la biblioteca (Doré, polillas de Haeckel) no son dibujos de líneas: quedan como láminas en grises (decidido con el usuario).
 
 ## Preferencias del usuario a respetar
