@@ -1,5 +1,7 @@
 import type { Tablero } from '../render/board';
 import type { Fundido } from '../render/fundido';
+import { rectDeZona, rectUnion, type Rect } from '../render/geometria';
+import { movimientoReducido } from '../render/movimiento';
 import type { CapaNumeros } from '../render/numeros';
 import { formatoDuracion, porId } from './dom';
 
@@ -48,6 +50,10 @@ export function celebrar(o: OpcionesFin, preguntar: boolean): () => void {
 const DURACION_REPETICION = 15_000;
 /** La lámina en blanco aparece desvaneciendo la imagen terminada, y después empieza a pintarse. */
 const DURACION_ENTRADA = 700;
+/** Cada zona de la repetición aparece con un desvanecido de esta duración, sin saltar de golpe. */
+const DURACION_ZONA = 450;
+
+const suave = (t: number): number => 1 - (1 - t) * (1 - t);
 
 /**
  * Repite el coloreado en el orden en que se pintó cada zona. La imagen terminada se desvanece
@@ -67,18 +73,24 @@ export function reproducir(
   fundido.cambiar(() => tablero.dibujar(estado), DURACION_ENTRADA);
   const duracion = DURACION_REPETICION;
   const inicio = performance.now() + DURACION_ENTRADA;
+  const fundirZonas = !movimientoReducido();
+  /** Zonas que están apareciendo: id → momento en que empezaron. */
+  const apareciendo = new Map<number, number>();
   let i = 0;
   let activo = true;
-  const paso = (): void => {
+  const paso = (ahora: number): void => {
     if (!activo) return;
-    const meta = Math.floor(orden.length * Math.max(0, Math.min(1, (performance.now() - inicio) / duracion)));
-    if (meta > i) {
-      const lote = orden.slice(i, meta);
-      for (const z of lote) tmp[z] = 1;
-      tablero.dibujarZonas(lote, estado);
-      i = meta;
+    const meta = Math.floor(orden.length * Math.max(0, Math.min(1, (ahora - inicio) / duracion)));
+    let area: Rect | null = null;
+    for (; i < meta; i++) {
+      const z = orden[i];
+      tmp[z] = 1;
+      if (fundirZonas) apareciendo.set(z, ahora);
+      else area = rectUnion(area, rectDeZona(tablero.lamina.bbox, z, 2));
     }
-    if (i < orden.length) requestAnimationFrame(paso);
+    if (apareciendo.size) area = dibujarApareciendo(tablero, estado, apareciendo, ahora, area);
+    else if (area) tablero.dibujar(estado, area);
+    if (i < orden.length || apareciendo.size) requestAnimationFrame(paso);
     else {
       activo = false;
       numeros.visible = true;
@@ -93,4 +105,32 @@ export function reproducir(
     numeros.visible = true;
     alTerminar();
   };
+}
+
+/**
+ * Dibuja el cuadro de las zonas que están apareciendo: la región se redibuja con esas zonas sin
+ * pintar y encima cada una con la opacidad de su avance. Las que terminan salen del mapa.
+ */
+function dibujarApareciendo(
+  tablero: Tablero,
+  estado: { rellenas: Uint8Array; seleccionado: number; modo: 'juego' },
+  apareciendo: Map<number, number>,
+  ahora: number,
+  areaPrevia: Rect | null,
+): Rect | null {
+  let area = areaPrevia;
+  const mascara = estado.rellenas.slice();
+  const avance: [number, number][] = [];
+  for (const [z, desde] of apareciendo) {
+    area = rectUnion(area, rectDeZona(tablero.lamina.bbox, z, 2));
+    const t = Math.min(1, (ahora - desde) / DURACION_ZONA);
+    if (t >= 1) apareciendo.delete(z);
+    else {
+      mascara[z] = 0;
+      avance.push([z, suave(t)]);
+    }
+  }
+  if (area) tablero.dibujar({ ...estado, rellenas: mascara }, area);
+  for (const [z, alfa] of avance) tablero.fundirZona(z, alfa);
+  return area;
 }

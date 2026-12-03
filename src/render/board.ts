@@ -191,15 +191,31 @@ export class Tablero {
    */
   revelarCirculo(z: number, cx: number, cy: number, radio: number): void {
     if (radio <= 0) return;
+    this.revelarZona(z, 1, (ctx) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, radio, 0, Math.PI * 2);
+      ctx.clip();
+    });
+  }
+
+  /**
+   * Dibuja la zona `z` ya pintada con opacidad `alfa` (0–1) encima de cómo se ve ahora.
+   * Se usa para que las zonas aparezcan desvaneciéndose en la repetición.
+   */
+  fundirZona(z: number, alfa: number): void {
+    if (alfa <= 0) return;
+    this.revelarZona(z, Math.min(1, alfa));
+  }
+
+  private revelarZona(z: number, alfa: number, recortar?: (ctx: CanvasRenderingContext2D) => void): void {
     const { escala: K, bbox } = this.lamina;
     const r = rectDeZona(bbox, z, 1);
     const ctx = this.ctx;
     ctx.save();
     ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.clip(this.camino(z), 'evenodd');
-    ctx.beginPath();
-    ctx.arc(cx, cy, radio, 0, Math.PI * 2);
-    ctx.clip();
+    recortar?.(ctx);
+    ctx.globalAlpha = alfa;
     if (this.revelar) {
       const x0 = Math.max(0, r.x0);
       const y0 = Math.max(0, r.y0);
