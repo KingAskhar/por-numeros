@@ -49,9 +49,14 @@ test('al terminar pregunta por la repetición y el menú queda abajo, también a
   const panel = page.locator('#panelFin');
   await expect(panel).toBeVisible();
   await expect(page.getByText('¿Quieres ver cómo la pintaste?')).toBeVisible();
-  const cajaPanel = await panel.boundingBox();
-  const cajaTablero = await page.locator('#tablero').boundingBox();
-  expect(cajaTablero!.y + cajaTablero!.height).toBeLessThanOrEqual(cajaPanel!.y + 1);
+  // El panel sube y la imagen se reencuadra con una transición: se espera a que se acomoden.
+  await expect
+    .poll(async () => {
+      const cajaPanel = await panel.boundingBox();
+      const cajaTablero = await page.locator('#tablero').boundingBox();
+      return cajaTablero!.y + cajaTablero!.height - (cajaPanel!.y + 1);
+    })
+    .toBeLessThanOrEqual(0);
 
   await page.getByRole('button', { name: 'Ahora no' }).click();
   await expect(page.getByRole('button', { name: 'Ver cómo la pintaste' })).toBeVisible();
