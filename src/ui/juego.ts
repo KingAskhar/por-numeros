@@ -394,9 +394,9 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
           if (cerrado || cancelarRepeticion) return;
           ocultarFin?.();
           ocultarFin = null;
-          vista.ajustar();
+          vista.ajustar(true);
           animador.detener();
-          cancelarRepeticion = reproducir(tablero, numeros, orden, () => {
+          cancelarRepeticion = reproducir(tablero, numeros, fundido, orden, () => {
             cancelarRepeticion = null;
             redibujar();
             mostrarFin(false);
@@ -414,8 +414,9 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       },
       preguntar,
     );
-    // El panel le quita alto al tablero: se vuelve a encuadrar la imagen completa arriba.
-    vista.ajustar();
+    // El panel le quita alto al tablero: la imagen se acomoda arriba con una transición mientras
+    // el panel sube desde abajo.
+    vista.ajustar(true);
   }
 
   // ---------- eventos ----------

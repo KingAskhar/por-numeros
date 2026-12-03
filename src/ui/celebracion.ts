@@ -1,4 +1,5 @@
 import type { Tablero } from '../render/board';
+import type { Fundido } from '../render/fundido';
 import type { CapaNumeros } from '../render/numeros';
 import { formatoDuracion, porId } from './dom';
 
@@ -45,14 +46,17 @@ export function celebrar(o: OpcionesFin, preguntar: boolean): () => void {
 
 /** La repetición dura siempre lo mismo, sin importar cuántas zonas tenga la lámina. */
 const DURACION_REPETICION = 15_000;
+/** La lámina en blanco aparece desvaneciendo la imagen terminada, y después empieza a pintarse. */
+const DURACION_ENTRADA = 700;
 
 /**
- * Repite el coloreado en el orden en que se pintó cada zona.
- * Devuelve una función que la cancela.
+ * Repite el coloreado en el orden en que se pintó cada zona. La imagen terminada se desvanece
+ * hacia la lámina en blanco antes de empezar. Devuelve una función que la cancela.
  */
 export function reproducir(
   tablero: Tablero,
   numeros: CapaNumeros,
+  fundido: Fundido,
   orden: readonly number[],
   alTerminar: () => void,
 ): () => void {
@@ -60,14 +64,14 @@ export function reproducir(
   const estado = { rellenas: tmp, seleccionado: -1, modo: 'juego' as const };
   numeros.visible = false;
   numeros.pedir();
-  tablero.dibujar(estado);
+  fundido.cambiar(() => tablero.dibujar(estado), DURACION_ENTRADA);
   const duracion = DURACION_REPETICION;
-  const inicio = performance.now();
+  const inicio = performance.now() + DURACION_ENTRADA;
   let i = 0;
   let activo = true;
   const paso = (): void => {
     if (!activo) return;
-    const meta = Math.floor(orden.length * Math.min(1, (performance.now() - inicio) / duracion));
+    const meta = Math.floor(orden.length * Math.max(0, Math.min(1, (performance.now() - inicio) / duracion)));
     if (meta > i) {
       const lote = orden.slice(i, meta);
       for (const z of lote) tmp[z] = 1;
@@ -85,6 +89,7 @@ export function reproducir(
   return () => {
     if (!activo) return;
     activo = false;
+    fundido.detener();
     numeros.visible = true;
     alTerminar();
   };

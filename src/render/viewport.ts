@@ -78,15 +78,22 @@ export class Viewport {
     this.alCambiar();
   }
 
-  ajustar(): void {
+  /** Encuadra la lámina completa; con `suave`, llega con una transición en lugar de saltar. */
+  ajustar(suave = false): void {
     this.cancelarTransicion();
     const r = this.contenedor.getBoundingClientRect();
     const s = Math.min((r.width - MARGEN_AJUSTE) / this.anchoPx, (r.height - MARGEN_AJUSTE) / this.altoPx);
     this.ajuste = s;
     this.max = Math.max(3, s * 4);
+    const tx = (r.width - this.anchoPx * s) / 2;
+    const ty = (r.height - this.altoPx * s) / 2;
+    if (suave) {
+      this.irA(s, tx, ty);
+      return;
+    }
     this.s = s;
-    this.tx = (r.width - this.anchoPx * s) / 2;
-    this.ty = (r.height - this.altoPx * s) / 2;
+    this.tx = tx;
+    this.ty = ty;
     this.aplicar();
   }
 

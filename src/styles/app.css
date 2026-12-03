@@ -560,6 +560,7 @@ input[type='range'] {
 }
 /* Lámina completa: panel abajo de la imagen (en lugar de la bandeja), sin taparla. */
 .panel-fin {
+  animation: panel-sube 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
   flex: none;
   display: grid;
   gap: 6px;
@@ -593,6 +594,26 @@ input[type='range'] {
 }
 .panel-fin-acciones .ghost {
   padding: 11px;
+}
+@keyframes panel-sube {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+@keyframes panel-aparece {
+  from {
+    opacity: 0;
+  }
+}
+/* Sin movimiento: el panel aparece solo con un desvanecido; con las animaciones apagadas, de golpe. */
+@media (prefers-reduced-motion: reduce) {
+  .panel-fin {
+    animation-name: panel-aparece;
+  }
+}
+:root[data-movimiento='reducido'] .panel-fin {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

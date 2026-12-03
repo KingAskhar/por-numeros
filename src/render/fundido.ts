@@ -22,7 +22,8 @@ export class Fundido {
     this.canvas = canvas;
   }
 
-  cambiar(redibujar: () => void): void {
+  /** Redibuja y desvanece encima lo que se veía antes, en `duracionMs`. */
+  cambiar(redibujar: () => void, duracionMs = DURACION_MS): void {
     if (animacionesApagadas() || !this.canvas.parentElement) {
       this.detener();
       redibujar();
@@ -46,7 +47,7 @@ export class Fundido {
 
     const inicio = performance.now();
     const paso = (ahora: number): void => {
-      const t = Math.min(1, (ahora - inicio) / DURACION_MS);
+      const t = Math.min(1, (ahora - inicio) / duracionMs);
       copia.style.opacity = String(1 - suave(t));
       copia.style.transform = this.canvas.style.transform;
       if (t < 1) this.animacion = requestAnimationFrame(paso);
