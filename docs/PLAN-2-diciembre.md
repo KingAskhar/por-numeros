@@ -279,13 +279,21 @@ implementar; cambian seguido.
 4. `esDibujo: false` para que funcione «revelar la original» al pintar.
 5. Opción en «Nueva lámina» o en Configuración: «Estilo: foto simplificada / dibujo (IA)».
 
-### C2. Colorear dibujos en blanco y negro con IA (opcional, decidido «B opcional»)
+### C2. Colores con sentido para dibujos en blanco y negro con IA (opcional, decidido «B opcional»)
 
-- Botón «Colorear con IA» en láminas de dibujos: se envía el dibujo a un modelo de imagen
-  («colorea este dibujo con colores naturales, planos, sin sombras, respetando las líneas»), y
-  el color de cada zona se toma del resultado (promedio por zona, igual que C1 paso 3).
-- Mismas reglas de clave del usuario, aviso de privacidad y guardado del resultado en el
-  proyecto para mantener el determinismo.
+Aclarado con el usuario el 3 de diciembre de 2026: **la IA no colorea el dibujo; eso lo hace la
+persona.** La IA solo decide qué color tiene sentido para cada zona (piel, cielo, pasto…), y esos
+colores pasan a ser la paleta y los números de la lámina. La persona nunca ve una versión
+coloreada por la IA.
+
+- Opción 1, modelo de visión que responde en texto: se le envía el dibujo con las partes marcadas
+  y devuelve una lista «parte → color» (y qué es cada parte). Sin imagen generada; más liviano.
+  Con cientos de zonas pequeñas puede fallar: pedir colores por parte o por objeto, no por zona.
+- Opción 2, modelo de imagen como paso interno: colorea una copia oculta y solo se toma el color
+  promedio de cada zona (como C1 paso 3). Más preciso zona por zona, pero más pesado.
+- Elegir comparando 2–3 servicios con dibujos propios al implementar (precios, límites y
+  licencias cambian). Mismas reglas de clave del usuario, aviso de privacidad y guardado de los
+  colores sugeridos en el proyecto para mantener el determinismo.
 
 ---
 
