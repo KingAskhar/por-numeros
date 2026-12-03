@@ -64,7 +64,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   }
 
   let seleccionado = 0;
-  let vistaResultado = false;
   let desdeMiniatura = 0;
   let tiempoMs = proyecto.tiempoMs;
   let marcaTiempo = performance.now();
@@ -100,7 +99,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   const estado = (): EstadoTablero => ({
     rellenas,
     seleccionado: libre ? -1 : seleccionado,
-    modo: vistaResultado ? 'resultado' : 'juego',
+    modo: 'juego',
   });
   const animador = new AnimadorRelleno(tablero, estado);
   const porcentaje = (): number => (R ? Math.floor((orden.length / R) * 100) : 0);
@@ -111,7 +110,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
 
   function redibujar(): void {
     tablero.dibujar(estado());
-    numeros.visible = !vistaResultado;
     numeros.pedir();
   }
 
@@ -198,7 +196,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   }
 
   function tocar(cx: number, cy: number): void {
-    if (vistaResultado || cancelarRepeticion) return;
+    if (cancelarRepeticion) return;
     if (libre) {
       pintarLibre(cx, cy);
       return;
@@ -319,7 +317,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     };
     if (libre) cambios.coloresLibres = coloresLibres.slice();
     try {
-      if (conMiniatura && !vistaResultado && !cancelarRepeticion) {
+      if (conMiniatura && !cancelarRepeticion) {
         cambios.miniatura = await miniatura(canvas);
         desdeMiniatura = 0;
       }
@@ -429,19 +427,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   porId('zMenos').addEventListener('click', () => vista.zoomCentro(1 / ZOOM_PASO), senal);
   porId('zAjustar').addEventListener('click', () => vista.ajustar(), senal);
   porId('zLupa').addEventListener('click', lupa, senal);
-  const btnResultado = porId('btnResultado');
-  btnResultado.setAttribute('aria-pressed', 'false');
-  btnResultado.addEventListener(
-    'click',
-    () => {
-      if (cancelarRepeticion) return;
-      animador.detener();
-      vistaResultado = !vistaResultado;
-      btnResultado.setAttribute('aria-pressed', String(vistaResultado));
-      redibujar();
-    },
-    senal,
-  );
   porId('btnDescargar').addEventListener(
     'click',
     async () => {
