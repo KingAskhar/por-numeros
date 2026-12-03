@@ -430,7 +430,7 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
   porId('btnDescargar').addEventListener(
     'click',
     async () => {
-      const tipo = await elegirDescarga();
+      const tipo = await elegirDescarga(R > 0 && orden.length === R);
       if (tipo) await descargarArchivo(tipo);
     },
     senal,

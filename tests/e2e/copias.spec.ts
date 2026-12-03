@@ -19,6 +19,8 @@ test('exportar una lámina, borrarla e importarla conserva el progreso', async (
 
   // Exporta la copia.
   await page.getByRole('button', { name: 'Descargar' }).click();
+  // A medias, la imagen terminada no se ofrece: el final es sorpresa.
+  await expect(page.getByRole('button', { name: /Imagen terminada/ })).toBeHidden();
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: /Copia para seguir en otro dispositivo/ }).click();
   const archivo = await (await descarga).path();

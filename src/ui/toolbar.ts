@@ -27,15 +27,21 @@ export function mostrarProgreso(texto: string): void {
 
 export type TipoDescarga = 'svg' | 'pdf' | 'lamina' | 'resultado' | 'copia';
 
-/** Abre la hoja de descargas y resuelve con la opción elegida (o null si se cancela). */
-export function elegirDescarga(): Promise<TipoDescarga | null> {
+/**
+ * Abre la hoja de descargas y resuelve con la opción elegida (o null si se cancela).
+ * La imagen terminada solo se ofrece con la lámina completa: mientras se pinta, el final es sorpresa.
+ */
+export function elegirDescarga(conResultado: boolean): Promise<TipoDescarga | null> {
   const dlg = porId<HTMLDialogElement>('dlgDescargas');
+  const opcionResultado = dlg.querySelector<HTMLButtonElement>('button[value="resultado"]');
+  if (opcionResultado) opcionResultado.hidden = !conResultado;
   return new Promise((res) => {
     dlg.addEventListener(
       'close',
       () => {
         const v = dlg.returnValue;
-        res(v === 'svg' || v === 'pdf' || v === 'lamina' || v === 'resultado' || v === 'copia' ? v : null);
+        const resultado = v === 'resultado' && conResultado;
+        res(v === 'svg' || v === 'pdf' || v === 'lamina' || v === 'copia' || resultado ? v : null);
       },
       { once: true },
     );
