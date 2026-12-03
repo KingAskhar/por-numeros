@@ -49,6 +49,11 @@ src/
     distance.ts           # transformada de distancia (chamfer 3-4 o euclidiana exacta)
     labels.ts             # posición y tamaño del número de cada zona
     contours.ts           # trazado de contornos vectoriales (fase 2)
+    ilustracion.ts        # ¿colores planos? (anime, caricaturas): picos nítidos del histograma Lab
+    ilustracion-bordes.ts # reparte los tonos de borde entre vecinos; líneas parejas (Zhang-Suen)
+    lamina-ilustracion.ts # ilustración → Lámina (sin cortes en piezas)
+    armar.ts              # tramo final común: números, bloques, numeración y contornos
+    paleta.ts             # color promedio de cada grupo, de oscuro a claro
     pipeline.ts           # orquesta todo: imagen → Lámina
     rng.ts                # mulberry32
   worker/
@@ -158,6 +163,8 @@ Pasos, en este orden:
 
 Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original.
 
+Ilustraciones de colores planos (`coloresPlanos` + `esPlana` en `ilustracion.ts`, decidido sobre la imagen sin suavizar, después de descartar el dibujo en blanco y negro): hasta 24 picos nítidos del histograma Lab que cubren ≥ 80 % de la imagen y ≥ 80 % de vecinos casi iguales (descarta el grano de las fotos). Se procesan con `lamina-ilustracion.ts`: los colores son esos picos; los píxeles a más de 10 de todo color plano (antialias, compresión) y los trazos se reparten por capas entre los vecinos, eligiendo el color plano vecino más parecido; mismas fusiones que las fotos, **sin cortar** zonas grandes, y las líneas impresas se adelgazan a 1 px y se redibujan parejas (eje opaco + borde suave). Ninguna obra de la biblioteca entra a este modo.
+
 Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarlos.
 
 ## Renderizado
@@ -237,7 +244,9 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 7. ✅ Notas del usuario del 1 de diciembre de 2026: solo la lupa como ayuda (sin varita ni bomba), repetición de 5 s que vuelve al menú final, desvanecimiento al elegir un número, subir sin opciones con dificultad automática (máx. 150 colores), la imagen elegida se conserva al ir a otra pantalla, barra de navegación abajo (subidos, biblioteca, en proceso, configuración) y presentación al abrir la app.
 8. ✅ Notas del usuario del 2 de diciembre de 2026: al terminar se pregunta si se quiere ver la repetición (15 s); el menú de fin es un panel abajo de la imagen (no la tapa), sigue visible después de compartir o descargar, y aparece al abrir una lámina ya terminada.
 
-Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: publicar v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; A0 modo ilustración para anime y caricaturas, A1 sin cortes en polígonos, A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
+9. ✅ Modo ilustración (Fase A0 del plan, 3 de diciembre de 2026, pipeline v8): anime, caricaturas y colores planos sin tiras pegadas a las líneas, sin cortes en polígonos y con líneas parejas.
+
+Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: ✅ v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; ✅ A0 modo ilustración, A1 sin cortes en polígonos, A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 
 ## Cómo trabajar en este repo
 

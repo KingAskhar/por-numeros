@@ -102,15 +102,22 @@ describe('pipeline', () => {
     expect(facil.paleta.length).toBeLessThan(experto.paleta.length);
   });
 
-  test('divide las zonas grandes en piezas de tamaño parecido', () => {
+  test('en una foto, divide las zonas grandes en piezas de tamaño parecido', () => {
+    const W = 240;
+    const H = 180;
+    const l = procesar(degradado(W, H), W, H, opc({ dificultad: 'experto' }));
+    const { areaMax, areaMin } = DIFICULTAD.experto;
+    verificarInvariantes(l, areaMin);
+    for (let z = 0; z < l.colorDeZona.length; z++) expect(l.areaDeZona[z]).toBeLessThan(areaMax * 2);
+  });
+
+  test('una ilustración plana no se corta en piezas: cada color es una zona', () => {
     const W = 240;
     const H = 180;
     const plano = imagen(W, H, (x) => (x < 200 ? [60, 120, 200] : [230, 60, 50]));
     const l = procesar(plano, W, H, opc({ dificultad: 'experto' }));
-    const { areaMax, areaMin } = DIFICULTAD.experto;
-    expect(l.colorDeZona.length).toBeGreaterThan(20);
-    verificarInvariantes(l, areaMin);
-    for (let z = 0; z < l.colorDeZona.length; z++) expect(l.areaDeZona[z]).toBeLessThan(areaMax * 2);
+    expect(l.colorDeZona.length).toBe(2);
+    verificarInvariantes(l, DIFICULTAD.experto.areaMin);
   });
 
   test('por bloques, los números van bloque por bloque y empiezan por el centro', () => {

@@ -1,8 +1,8 @@
-# Pendiente para continuar (actualizado el 2 de diciembre de 2026)
+# Pendiente para continuar (actualizado el 3 de diciembre de 2026)
 
 Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión nueva con Claude Code en este repositorio, pídele: «lee docs/PENDIENTE.md y docs/PLAN-2-diciembre.md y continúa con el plan».
 
-**El trabajo siguiente está en [docs/PLAN-2-diciembre.md](PLAN-2-diciembre.md)**: láminas de fotos más limpias (Fase A, empezando por el modo ilustración para anime y caricaturas), colores con sentido en los dibujos (Fase B) y, al final, IA (Fase C).
+**El trabajo siguiente está en [docs/PLAN-2-diciembre.md](PLAN-2-diciembre.md)**: láminas de fotos más limpias (Fase A: ✅ A0 modo ilustración hecho, sigue A1 + A5), colores con sentido en los dibujos (Fase B) y, al final, IA (Fase C).
 
 ## Estado
 

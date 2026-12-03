@@ -105,7 +105,15 @@ color de cada zona sale de la foto original, no de una paleta inventada.
 Cambian el resultado del procesador: **subir `VERSION_PIPELINE` a 8** en `pipeline.ts`. Las
 láminas de fotos ya empezadas avisarán que el progreso no coincide (comportamiento existente).
 
-### A0. Modo ilustración: imágenes de colores planos con líneas (anime, caricaturas)
+### A0. Modo ilustración: imágenes de colores planos con líneas (anime, caricaturas) — ✅ hecho
+
+Aplicado el 3 de diciembre de 2026 (`VERSION_PIPELINE = 8`): `src/core/ilustracion.ts`,
+`ilustracion-bordes.ts` y `lamina-ilustracion.ts`, con pruebas en `tests/core/ilustracion.test.ts`.
+Diferencias con lo propuesto abajo: la detección no exige líneas (un logo plano también entra) y
+pide además que ≥ 80 % de los píxeles sean casi iguales a su vecino, para no confundir fotos con
+grano; los tonos de borde se reparten por capas desde las zonas seguras (no hizo falta mediana);
+las líneas se redibujan en el mapa de opacidad existente (eje de 1 px + borde suave), sin cambiar
+el formato de la `Lamina`. Ninguna de las 31 obras de la biblioteca entra en este modo.
 
 Primero en la lista, porque es el caso de la captura y se resuelve bien sin IA.
 
@@ -284,7 +292,7 @@ implementar; cambian seguido.
 ## 7. Orden recomendado, determinismo y criterios de aceptación
 
 1. ✅ Parche de la sección 1 aplicado y publicado como v0.5.2.
-2. **A0** (modo ilustración): arregla el caso de la captura (anime) y comparte piezas con A1 y A5.
+2. ✅ **A0** (modo ilustración): arregla el caso de la captura (anime) y comparte piezas con A1 y A5.
 3. **A1 + A5** (cortes y estilo de línea): son los que más cambian el aspecto con menos riesgo.
    Comparar antes/después con 3–4 fotos propias. `VERSION_PIPELINE = 8`.
 4. **A2 + A3 + A4** (regiones, bordes curvos, área mínima visible).

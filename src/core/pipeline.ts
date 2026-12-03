@@ -1,17 +1,16 @@
-import type { Dificultad, Etapa, Lamina, OpcionesProceso, RGB } from '../types';
+import type { Dificultad, Etapa, Lamina, OpcionesProceso } from '../types';
+import { armarLamina } from './armar';
 import { coloresAutomaticos } from './autocolor';
-import { calcularBloques } from './bloques';
-import { luminancia, rgbaALab } from './color';
+import { rgbaALab } from './color';
 import { esDibujoParaColorear } from './dibujo';
-import { LADO_DIBUJO, procesarDibujo } from './lamina-dibujo';
-import { trazarContornos } from './contours';
 import { dividirZonasGrandes } from './dividir';
-import { transformadaDistancia } from './distance';
 import { bilateral, mayoria } from './filters';
-import { calcularEtiquetas } from './labels';
+import { coloresPlanos, esPlana } from './ilustracion';
+import { LADO_DIBUJO, procesarDibujo } from './lamina-dibujo';
+import { procesarIlustracion } from './lamina-ilustracion';
+import { calcularPaleta } from './paleta';
 import { asignar } from './quantize';
 import { componentes, fusionar } from './regions';
-import { numerarConTope } from './numeracion';
 import { detectarTinta, quitarTrazos } from './tinta';
 import { mulberry32, SEMILLA } from './rng';
 
@@ -25,8 +24,10 @@ import { mulberry32, SEMILLA } from './rng';
  * v5 → fusión de halos de borde (franjas angostas por el suavizado).
  * v6 → líneas del dibujo impresas (los trazos oscuros y delgados no son zonas).
  * v7 → dibujos en blanco y negro: zonas entre líneas y colores sugeridos (las fotos no cambian).
+ * v8 → modo ilustración: colores planos, sin tiras de borde, sin cortes y líneas parejas
+ *      (las fotos no cambian).
  */
-export const VERSION_PIPELINE = 7;
+export const VERSION_PIPELINE = 8;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -146,6 +147,24 @@ export function procesar(
     return { ...lamina, escala: escalaPantalla(W, H), versionPipeline: VERSION_PIPELINE };
   }
 
+  // Anime, caricaturas, logos: colores planos con líneas.
+  const planos = coloresPlanos(labOriginal, W, H);
+  if (esPlana(planos)) {
+    alProgreso('preparando');
+    const lamina = procesarIlustracion(
+      px,
+      labOriginal,
+      W,
+      H,
+      planos,
+      params,
+      opciones,
+      alProgreso,
+      topeColores,
+    );
+    return { ...lamina, escala: escalaPantalla(W, H), versionPipeline: VERSION_PIPELINE };
+  }
+
   alProgreso('preparando');
   const suave = bilateral(px, W, H, params.suavizado);
 
@@ -182,86 +201,20 @@ export function procesar(
     areaMin,
     mulberry32(SEMILLA + 1),
   );
-  const R = piezas.total;
-
-  alProgreso('numerando');
-  const dist = transformadaDistancia(piezas.zona, W, H);
-  const { etiquetas, bbox } = calcularEtiquetas(piezas.zona, dist, W, H, R);
-  const areaDeZona = new Int32Array(R);
-  for (let p = 0; p < n; p++) areaDeZona[piezas.zona[p]]++;
   const base = calcularPaleta(suave, etiqueta, n, kReal, tinta.trazo);
-  const bloques = calcularBloques(lab, piezas.zona, R, W, H, opciones.porBloques ? params.bloques : 1);
-  // Sin bloques, el tope se aplica a la lámina entera (equivale a un solo bloque grande).
-  const tope = opciones.porBloques ? params.numerosPorBloque : params.numerosPorBloque * params.bloques;
-  const numeracion = numerarConTope(
-    base.paleta,
-    base.remap,
-    piezas.color,
-    bloques.bloqueDeZona,
-    areaDeZona,
-    tope,
+  const lamina = armarLamina(
+    piezas,
+    W,
+    H,
+    lab,
+    base,
+    tinta.opacidad,
+    params,
+    opciones,
+    alProgreso,
     topeColores,
   );
-  const totalPorColor = new Int32Array(numeracion.paleta.length);
-  for (let z = 0; z < R; z++) totalPorColor[numeracion.colorDeZona[z]]++;
-
-  alProgreso('trazando');
-  const contornos = trazarContornos(piezas.zona, W, H, R);
-
-  return {
-    ancho: W,
-    alto: H,
-    escala: escalaPantalla(W, H),
-    paleta: numeracion.paleta,
-    zonaDePixel: piezas.zona,
-    colorDeZona: numeracion.colorDeZona,
-    bloqueDeColor: numeracion.bloqueDeColor,
-    tinta: tinta.opacidad,
-    esDibujo: false,
-    etiquetas,
-    bbox,
-    totalPorColor,
-    areaDeZona,
-    contornos,
-    versionPipeline: VERSION_PIPELINE,
-  };
-}
-
-/** Color promedio RGB de cada grupo, ordenado de oscuro a claro, sin grupos vacíos. */
-function calcularPaleta(
-  px: Uint8ClampedArray,
-  etiqueta: Int32Array,
-  n: number,
-  k: number,
-  excluir: Uint8Array,
-): { paleta: RGB[]; remap: Int32Array } {
-  const suma = new Float64Array(k * 4);
-  for (let p = 0, j = 0; p < n; p++, j += 4) {
-    if (excluir[p]) continue; // los trazos no tiñen el color de las zonas
-    const q = etiqueta[p] * 4;
-    suma[q] += px[j];
-    suma[q + 1] += px[j + 1];
-    suma[q + 2] += px[j + 2];
-    suma[q + 3]++;
-  }
-  const grupos: { c: number; rgb: RGB }[] = [];
-  for (let c = 0; c < k; c++) {
-    const cnt = suma[c * 4 + 3];
-    if (cnt > 0) {
-      grupos.push({
-        c,
-        rgb: [
-          Math.round(suma[c * 4] / cnt),
-          Math.round(suma[c * 4 + 1] / cnt),
-          Math.round(suma[c * 4 + 2] / cnt),
-        ],
-      });
-    }
-  }
-  grupos.sort((a, b) => luminancia(a.rgb) - luminancia(b.rgb) || a.c - b.c);
-  const remap = new Int32Array(k).fill(-1);
-  grupos.forEach((g, i) => (remap[g.c] = i));
-  return { paleta: grupos.map((g) => g.rgb), remap };
+  return { ...lamina, escala: escalaPantalla(W, H), versionPipeline: VERSION_PIPELINE };
 }
 
 /** Arreglos de la lámina que se pueden transferir del worker sin copiarlos. */
