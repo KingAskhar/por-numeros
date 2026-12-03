@@ -74,7 +74,7 @@ export function Configuracion() {
           />
           <Interruptor
             etiqueta="Animaciones"
-            descripcion="Relleno que se expande, números que se desvanecen y transiciones."
+            descripcion="Relleno que se expande, números que se desvanecen y transiciones. Manda sobre el ajuste del sistema."
             activo={p.animaciones}
             alCambiar={(v) => cambiarPreferencias({ animaciones: v })}
           />

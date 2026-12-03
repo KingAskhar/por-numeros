@@ -230,7 +230,7 @@ Fase 2, calidad:
 Fase 3, extras:
 
 1. PWA instalable y funcionamiento sin conexión.
-2. ✅ Animación al completar la lámina (respetando `prefers-reduced-motion`).
+2. ✅ Animación al completar la lámina. Las animaciones las decide solo el ajuste «Animaciones» de la app (no `prefers-reduced-motion`, que el ahorro de energía de muchas tablets activa).
 3. ⏳ Estadísticas: tiempo invertido (✅ por lámina), zonas pintadas por sesión.
 
 Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):

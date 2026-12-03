@@ -487,13 +487,11 @@ a.primary {
   animation-delay: 0ms !important;
   transition-duration: 0.01ms !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .pantalla,
-  .tarjeta,
-  .vacio-ilustracion span,
-  .guia-ilustracion {
-    animation: none;
-  }
+:root[data-movimiento='reducido'] .pantalla,
+:root[data-movimiento='reducido'] .tarjeta,
+:root[data-movimiento='reducido'] .vacio-ilustracion span,
+:root[data-movimiento='reducido'] .guia-ilustracion {
+  animation: none;
 }
 
 /* ---------- copias e importación ---------- */
@@ -711,8 +709,6 @@ a.primary {
     clip-path: circle(150% at 30% 30%);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .presentacion {
-    display: none;
-  }
+:root[data-movimiento='reducido'] .presentacion {
+  display: none;
 }

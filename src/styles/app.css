@@ -506,11 +506,9 @@ input[type='range'] {
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .swatch,
-  .tray-expandir svg {
-    transition: none;
-  }
+:root[data-movimiento='reducido'] .swatch,
+:root[data-movimiento='reducido'] .tray-expandir svg {
+  transition: none;
 }
 
 /* ---------- hojas de diálogo ---------- */
@@ -606,25 +604,18 @@ input[type='range'] {
     opacity: 0;
   }
 }
-/* Sin movimiento: el panel aparece solo con un desvanecido; con las animaciones apagadas, de golpe. */
-@media (prefers-reduced-motion: reduce) {
-  .panel-fin {
-    animation-name: panel-aparece;
-  }
-}
+/* Con «Animaciones» apagado en la app, el panel aparece solo con un desvanecido. */
 :root[data-movimiento='reducido'] .panel-fin {
-  animation: none;
+  animation-name: panel-aparece;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .toast,
-  .swatch,
-  .drop {
-    transition: none;
-  }
-  .spinner {
-    animation-duration: 2.4s;
-  }
+:root[data-movimiento='reducido'] .toast,
+:root[data-movimiento='reducido'] .swatch,
+:root[data-movimiento='reducido'] .drop {
+  transition: none;
+}
+:root[data-movimiento='reducido'] .spinner {
+  animation-duration: 2.4s;
 }
 
 /* ---------- teléfonos: la barra de juego no cabe con el nombre completo ---------- */
