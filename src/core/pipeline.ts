@@ -6,6 +6,7 @@ import { esDibujoParaColorear } from './dibujo';
 import { dividirZonasGrandes } from './dividir';
 import { bilateral, mayoria } from './filters';
 import { coloresPlanos, esPlana } from './ilustracion';
+import { lineasParejas } from './ilustracion-bordes';
 import { LADO_DIBUJO, procesarDibujo } from './lamina-dibujo';
 import { procesarIlustracion } from './lamina-ilustracion';
 import { calcularPaleta } from './paleta';
@@ -26,8 +27,9 @@ import { mulberry32, SEMILLA } from './rng';
  * v7 → dibujos en blanco y negro: zonas entre líneas y colores sugeridos (las fotos no cambian).
  * v8 → modo ilustración: colores planos, sin tiras de borde, sin cortes y líneas parejas
  *      (las fotos no cambian).
+ * v9 → fotos: zonas grandes cortadas por la luz (no en polígonos) y líneas del dibujo parejas.
  */
-export const VERSION_PIPELINE = 8;
+export const VERSION_PIPELINE = 9;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -55,7 +57,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 11,
     fraccionMinima: 0.004,
     suavizado: 2,
-    areaMax: 7000,
+    areaMax: 24500,
     bloques: 9,
     numerosPorBloque: 8,
   },
@@ -65,7 +67,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 7.5,
     fraccionMinima: 0.0015,
     suavizado: 1.5,
-    areaMax: 4500,
+    areaMax: 15750,
     bloques: 12,
     numerosPorBloque: 10,
   },
@@ -75,7 +77,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 5,
     fraccionMinima: 0.0006,
     suavizado: 1,
-    areaMax: 2900,
+    areaMax: 10150,
     bloques: 16,
     numerosPorBloque: 12,
   },
@@ -85,7 +87,7 @@ export const DIFICULTAD: Record<Dificultad, ParametrosDificultad> = {
     umbralDeltaE: 3.5,
     fraccionMinima: 0.0002,
     suavizado: 0.5,
-    areaMax: 1900,
+    areaMax: 6650,
     bloques: 20,
     numerosPorBloque: 14,
   },
@@ -197,6 +199,7 @@ export function procesar(
     cc.total,
     W,
     H,
+    lab.L,
     params.areaMax,
     areaMin,
     mulberry32(SEMILLA + 1),
@@ -208,7 +211,8 @@ export function procesar(
     H,
     lab,
     base,
-    tinta.opacidad,
+    // Las líneas del dibujo de la foto se redibujan parejas, como en un libro para colorear.
+    tinta.fraccion > 0 ? lineasParejas(tinta.opacidad, W, H) : tinta.opacidad,
     params,
     opciones,
     alProgreso,

@@ -11,15 +11,27 @@ export interface ZonasDivididas {
 const PRESENCIA_MINIMA = 0.25;
 /** Desplazamiento aleatorio de las semillas, como fracción de la celda: cortes orgánicos, no cuadrícula. */
 const JITTER = 0.55;
+/**
+ * Al cortar, una diferencia de luminosidad (L*) de esta cantidad pesa lo mismo que alejarse el
+ * tamaño de una pieza: los cortes siguen las sombras y las luces antes que la distancia.
+ */
+const ESCALA_LUZ = 8;
+const ITERACIONES_CORTE = 8;
+/**
+ * Antes de cortar, la luminosidad se desenfoca con este radio (px de trabajo): así cuentan las
+ * luces y sombras grandes y no la textura (pinceladas, hojas, grano).
+ */
+const RADIO_LUZ = 5;
 
 /**
  * Corta las zonas con área mayor que `areaMax` en piezas de tamaño parecido, como las
  * apps de colorear por números: así no hay un fondo gigante al lado de zonas diminutas.
  *
- * Por zona grande: semillas en una rejilla con desplazamiento aleatorio (cada celda con
- * suficiente presencia de la zona aporta una), y cada píxel va a la semilla más cercana
- * (Voronoi). Después se unen los fragmentos menores que `areaMin` a una pieza vecina del
- * mismo color. Determinista dado `rng`.
+ * Por zona grande: semillas iniciales en una rejilla con desplazamiento aleatorio (cada celda con
+ * suficiente presencia de la zona aporta una) y después k-means sobre (luminosidad, posición),
+ * con más peso en la luminosidad: los cortes caen donde cambia la luz, no en líneas rectas. En
+ * una zona lisa queda el reparto por cercanía. Después se unen los fragmentos menores que
+ * `areaMin` a una pieza vecina del mismo color. Determinista dado `rng`.
  */
 export function dividirZonasGrandes(
   zona: Int32Array,
@@ -27,6 +39,8 @@ export function dividirZonasGrandes(
   total: number,
   W: number,
   H: number,
+  /** luminosidad L* de cada píxel (de la imagen suavizada) */
+  L: Float32Array,
   areaMax: number,
   areaMin: number,
   rng: () => number,
@@ -52,11 +66,10 @@ export function dividirZonasGrandes(
 
   const lado = Math.sqrt(areaMax * 0.55);
   const gw = Math.ceil(W / lado);
-  const gh = Math.ceil(H / lado);
-  const semillaDeCelda = new Int32Array(gw * gh).fill(-1);
   const out = Int32Array.from(zona);
   const colores: number[] = Array.from(colorDeZona);
   let siguienteId = total;
+  let luz: Float32Array | null = null;
 
   for (let g = 0; g < grandes.length; g++) {
     const z = grandes[g];
@@ -95,51 +108,84 @@ export function dividirZonasGrandes(
       if (semillas.length > 1) colores.push(colorDeZona[z]);
     }
     if (semillas.length <= 1) continue;
-    semillas.forEach((s, i) => (semillaDeCelda[s.celda] = i));
-
-    for (let i = desde; i < hasta; i++) {
-      const p = pixeles[i];
-      const x = p % W;
-      const y = (p / W) | 0;
-      const cx = Math.floor(x / lado);
-      const cy = Math.floor(y / lado);
-      let elegida = -1;
-      let dmin = Infinity;
-      for (let radio = 1; radio <= 2 && elegida < 0; radio++) {
-        for (let dy = -radio; dy <= radio; dy++) {
-          for (let dx = -radio; dx <= radio; dx++) {
-            const gx = cx + dx;
-            const gy = cy + dy;
-            if (gx < 0 || gy < 0 || gx >= gw || gy >= gh) continue;
-            const s = semillaDeCelda[gy * gw + gx];
-            if (s < 0) continue;
-            const d = (x - semillas[s].x) ** 2 + (y - semillas[s].y) ** 2;
-            if (d < dmin) {
-              dmin = d;
-              elegida = s;
-            }
-          }
-        }
-      }
-      if (elegida < 0) {
-        for (let s = 0; s < semillas.length; s++) {
-          const d = (x - semillas[s].x) ** 2 + (y - semillas[s].y) ** 2;
-          if (d < dmin) {
-            dmin = d;
-            elegida = s;
-          }
-        }
-      }
-      out[p] = semillas[elegida].id;
-    }
-    for (const s of semillas) semillaDeCelda[s.celda] = -1;
+    luz ??= desenfocar(L, W, H, RADIO_LUZ);
+    repartirPorLuz(
+      pixeles,
+      desde,
+      hasta,
+      semillas,
+      luz,
+      W,
+      Math.sqrt((hasta - desde) / semillas.length),
+      out,
+    );
   }
 
   return unirFragmentos(out, Int32Array.from(colores), W, H, areaMin);
 }
 
 /**
- * Las piezas de Voronoi pueden quedar partidas o muy pequeñas en zonas con formas raras:
+ * k-means de las piezas de una zona sobre (L*, x, y): cada píxel va al centro más cercano con
+ * d = (ΔL / ESCALA_LUZ)² + (distancia / tamaño de pieza)². Escribe el id de pieza en `out`.
+ */
+function repartirPorLuz(
+  pixeles: Int32Array,
+  desde: number,
+  hasta: number,
+  semillas: { x: number; y: number; id: number }[],
+  L: Float32Array,
+  W: number,
+  tamano: number,
+  out: Int32Array,
+): void {
+  const k = semillas.length;
+  const cx = Float64Array.from(semillas, (s) => s.x);
+  const cy = Float64Array.from(semillas, (s) => s.y);
+  const cl = Float64Array.from(semillas, (s) => L[s.y * W + s.x]);
+  const suma = new Float64Array(k * 4);
+  const pesoPos = 1 / (tamano * tamano);
+  const pesoLuz = 1 / (ESCALA_LUZ * ESCALA_LUZ);
+  const asignada = new Int32Array(hasta - desde);
+  for (let it = 0; it <= ITERACIONES_CORTE; it++) {
+    suma.fill(0);
+    for (let i = desde; i < hasta; i++) {
+      const p = pixeles[i];
+      const x = p % W;
+      const y = (p - x) / W;
+      const l = L[p];
+      let mejor = 0;
+      let dmin = Infinity;
+      for (let c = 0; c < k; c++) {
+        const dx = x - cx[c];
+        const dy = y - cy[c];
+        const dl = l - cl[c];
+        const d = (dx * dx + dy * dy) * pesoPos + dl * dl * pesoLuz;
+        if (d < dmin) {
+          dmin = d;
+          mejor = c;
+        }
+      }
+      asignada[i - desde] = mejor;
+      const q = mejor * 4;
+      suma[q] += x;
+      suma[q + 1] += y;
+      suma[q + 2] += l;
+      suma[q + 3]++;
+    }
+    if (it === ITERACIONES_CORTE) break;
+    for (let c = 0; c < k; c++) {
+      const cnt = suma[c * 4 + 3];
+      if (!cnt) continue;
+      cx[c] = suma[c * 4] / cnt;
+      cy[c] = suma[c * 4 + 1] / cnt;
+      cl[c] = suma[c * 4 + 2] / cnt;
+    }
+  }
+  for (let i = desde; i < hasta; i++) out[pixeles[i]] = semillas[asignada[i - desde]].id;
+}
+
+/**
+ * Las piezas pueden quedar partidas o muy pequeñas en zonas con formas raras:
  * se recalculan las componentes y cada fragmento chico se une a la pieza vecina del mismo
  * color con la que comparte más borde.
  */
@@ -201,4 +247,29 @@ function unirFragmentos(
   const color = new Int32Array(final.total);
   for (let z = 0; z < final.total; z++) color[z] = colorDeId[final.color[z]];
   return { zona: final.zona, color, total: final.total };
+}
+
+/** Desenfoque de caja separable (dos pasadas), con los bordes de la imagen repetidos. */
+function desenfocar(v: Float32Array, W: number, H: number, r: number): Float32Array {
+  const tmp = new Float32Array(W * H);
+  const out = new Float32Array(W * H);
+  const ancho = 2 * r + 1;
+  for (let y = 0; y < H; y++) {
+    const fila = y * W;
+    let suma = 0;
+    for (let k = -r; k <= r; k++) suma += v[fila + Math.min(W - 1, Math.max(0, k))];
+    for (let x = 0; x < W; x++) {
+      tmp[fila + x] = suma / ancho;
+      suma += v[fila + Math.min(W - 1, x + r + 1)] - v[fila + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let suma = 0;
+    for (let k = -r; k <= r; k++) suma += tmp[Math.min(H - 1, Math.max(0, k)) * W + x];
+    for (let y = 0; y < H; y++) {
+      out[y * W + x] = suma / ancho;
+      suma += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x];
+    }
+  }
+  return out;
 }

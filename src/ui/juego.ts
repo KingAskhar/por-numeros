@@ -13,7 +13,7 @@ import { guardarCopiaLamina } from './copias';
 import { compartirArchivo, guardarArchivo } from './nativo';
 import { Bandeja } from './palette';
 import { empaquetarRgb, PALETA_LIBRE } from './paleta-libre';
-import { sonarColorCompleto, sonarError, sonarFin, sonarZona } from './sonido';
+import { sonarFin } from './sonido';
 import { preferencias } from './preferencias';
 import { aviso } from './toast';
 import { elegirDescarga, mostrarProgreso, type TipoDescarga } from './toolbar';
@@ -179,12 +179,10 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     programarGuardado();
     if (hechos[c] < lamina.totalPorColor[c]) {
       vibrar(VIBRACION_ZONA_MS);
-      sonarZona();
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       return;
     }
     vibrar(VIBRACION_COLOR_MS);
-    if (orden.length < R) sonarColorCompleto();
     if (orden.length === R) {
       bandeja.actualizar(lamina.totalPorColor, hechos, seleccionado);
       terminar();
@@ -207,7 +205,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     if (c !== seleccionado) {
       aviso(`Esa zona es el número ${c + 1}`);
       vibrar(40);
-      sonarError();
       return;
     }
     pintar(z, cx, cy);
@@ -232,7 +229,6 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     }
     animador.iniciar(z, p.x / K, p.y / K);
     vibrar(VIBRACION_ZONA_MS);
-    sonarZona();
     refrescarProgreso();
     programarGuardado();
     if (nueva && orden.length === R) terminar();

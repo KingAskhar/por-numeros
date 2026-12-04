@@ -131,7 +131,7 @@ export function NuevaLamina(props: {
             accept="image/*"
             onChange={(e) => void tomar(e.currentTarget.files?.[0])}
           />
-          {url && <img src={url} alt="Imagen elegida" />}
+          {url && <img src={url} alt="Imagen elegida" class={props.idObra ? 'obra-gris' : undefined} />}
           <span>
             {abriendo
               ? 'Abriendo imagen…'

@@ -68,7 +68,7 @@ export function Configuracion() {
           />
           <Interruptor
             etiqueta="Sonidos"
-            descripcion="Un sonido corto y suave al pintar, al completar un color y al terminar."
+            descripcion="Una melodía corta y suave al terminar la lámina. Mientras pintas no suena nada."
             activo={p.sonido}
             alCambiar={(v) => cambiarPreferencias({ sonido: v })}
           />

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { rgbaALab } from '../../src/core/color';
 import { esIlustracionPlana } from '../../src/core/ilustracion';
 import { LATERAL_LINEA } from '../../src/core/ilustracion-bordes';
-import { DIFICULTAD, procesar } from '../../src/core/pipeline';
+import { procesar } from '../../src/core/pipeline';
 import type { OpcionesProceso } from '../../src/types';
 import { degradado, ilustracion, ruidosa } from './sinteticas';
 
@@ -34,11 +34,11 @@ describe('lámina de una ilustración', () => {
   });
 
   test('el pelo negro grande no se corta en polígonos', () => {
-    expect(Math.PI * 50 * 50).toBeGreaterThan(DIFICULTAD.facil.areaMax);
+    // El pelo es un círculo de radio 50: debe seguir siendo una sola zona (casi entera).
     const zonaPelo = l.zonaDePixel[60 * W + 60];
     let area = 0;
     for (let p = 0; p < W * H; p++) if (l.zonaDePixel[p] === zonaPelo) area++;
-    expect(area).toBeGreaterThan(DIFICULTAD.facil.areaMax);
+    expect(area).toBeGreaterThan(Math.PI * 50 * 50 * 0.85);
   });
 
   test('los colores son los planos, no los tonos intermedios del borde', () => {

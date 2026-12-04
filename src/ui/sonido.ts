@@ -1,14 +1,11 @@
 import { preferencias } from './preferencias';
 
 /**
- * Sonidos suaves generados con Web Audio (sin archivos): un «pop» por zona, una campanita al
- * completar un color, un tono bajo si la zona es de otro número y una melodía al terminar.
- * Respetan la preferencia «Sonidos» y empiezan después del primer toque (lo exige el navegador).
+ * Sonido generado con Web Audio (sin archivos): solo una melodía corta al terminar la lámina.
+ * Mientras se pinta no suena nada (pedido del usuario el 3 de diciembre de 2026). Respeta la
+ * preferencia «Sonidos» y empieza después del primer toque (lo exige el navegador).
  */
 let contexto: AudioContext | null = null;
-let ultimoPop = 0;
-/** Si se pintan muchas zonas seguidas: un pop cada tanto, no cien juntos. */
-const SEPARACION_POP_MS = 45;
 const VOLUMEN = 0.06;
 
 function obtenerContexto(): AudioContext | null {
@@ -43,23 +40,6 @@ function nota(
   osc.connect(ganancia).connect(ctx.destination);
   osc.start(t);
   osc.stop(t + duracion + 0.02);
-}
-
-export function sonarZona(): void {
-  const ahora = performance.now();
-  if (ahora - ultimoPop < SEPARACION_POP_MS) return;
-  ultimoPop = ahora;
-  // Pequeña variación de tono para que no suene mecánico.
-  nota(620 + Math.random() * 120, 0, 0.09);
-}
-
-export function sonarColorCompleto(): void {
-  nota(784, 0, 0.18);
-  nota(1047, 0.09, 0.28);
-}
-
-export function sonarError(): void {
-  nota(196, 0, 0.12, VOLUMEN * 0.8, 'triangle');
 }
 
 export function sonarFin(): void {

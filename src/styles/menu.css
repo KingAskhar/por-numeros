@@ -712,3 +712,11 @@ a.primary {
 :root[data-movimiento='reducido'] .presentacion {
   display: none;
 }
+
+/* Las obras de la biblioteca se muestran en blanco y negro, como en las apps de colorear:
+   los colores aparecen recién al pintar. */
+.biblioteca .tarjeta img,
+.continuar.dia img,
+.drop img.obra-gris {
+  filter: grayscale(1) contrast(1.05);
+}

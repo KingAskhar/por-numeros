@@ -146,7 +146,7 @@ Dificultad → parámetros (`DIFICULTAD` en `pipeline.ts`):
 | dificil    | 800             | 26               | 5             | 0,06 %                      | 1         |
 | experto    | 960             | 18               | 3,5           | 0,02 %                      | 0,5       |
 
-Además, por dificultad: área máxima de zona (7000, 4500, 2900, 1900 px), partes (9, 12, 16, 20) y tope de números por parte (8, 10, 12, 14). Con `porBloques` («números agrupados», por defecto), un mismo color en partes distintas lleva números distintos, así las zonas de cada número quedan juntas; las partes se numeran en un recorrido continuo desde el centro, para que el número siguiente quede al lado. No hay avisos ni movimientos de cámara automáticos: el usuario avanza a su ritmo.
+Además, por dificultad: área máxima de zona (24 500, 15 750, 10 150, 6650 px; solo fotos), partes (9, 12, 16, 20) y tope de números por parte (8, 10, 12, 14). Con `porBloques` («números agrupados», por defecto), un mismo color en partes distintas lleva números distintos, así las zonas de cada número quedan juntas; las partes se numeran en un recorrido continuo desde el centro, para que el número siguiente quede al lado. No hay avisos ni movimientos de cámara automáticos: el usuario avanza a su ritmo.
 
 Pasos, en este orden:
 
@@ -163,6 +163,8 @@ Pasos, en este orden:
 
 Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original.
 
+Cortes de zonas grandes en fotos (`dividir.ts`, v9): semillas iniciales en rejilla y después k-means sobre (L* desenfocada con radio 5, x, y), donde ΔL = 8 pesa lo mismo que alejarse el tamaño de una pieza: los cortes siguen luces y sombras grandes, no líneas rectas.
+
 Ilustraciones de colores planos (`coloresPlanos` + `esPlana` en `ilustracion.ts`, decidido sobre la imagen sin suavizar, después de descartar el dibujo en blanco y negro): hasta 24 picos nítidos del histograma Lab que cubren ≥ 80 % de la imagen y ≥ 80 % de vecinos casi iguales (descarta el grano de las fotos). Se procesan con `lamina-ilustracion.ts`: los colores son esos picos; los píxeles a más de 10 de todo color plano (antialias, compresión) y los trazos se reparten por capas entre los vecinos, eligiendo el color plano vecino más parecido; mismas fusiones que las fotos, **sin cortar** zonas grandes, y las líneas impresas se adelgazan a 1 px y se redibujan parejas (eje opaco + borde suave). Ninguna obra de la biblioteca entra a este modo.
 
 Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarlos.
@@ -171,7 +173,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 - La lámina se dibuja en un canvas de `W*K × H*K`, con `K = clamp(floor(1920 / max(W, H)), 2, 4)`.
 - Zona sin pintar: blanco. Zona sin pintar del color seleccionado: gris `#CED5E1`. Zona pintada: color de paleta o, con `revelarOriginal`, los píxeles de la imagen original escalada a `W*K × H*K`.
-- Contornos en tres pesos según el contraste (ΔE2000) entre las zonas que separan: suave `#DDE1E8` 0,7 px (mismo color o casi), media `#B3BAC7` 1 px, fuerte `#6F7789` 1,7 px (bordes de figura), para que la lámina en blanco se reconozca. Sin línea entre dos zonas pintadas.
+- Un solo estilo de línea, como en un libro para colorear (`render/lineas.ts`): entre zonas de números distintos, gris oscuro `#3A4150` de 1,1 px; entre piezas del mismo número (cortes de zonas grandes), suave `#E3E6EC` de 0,6 px. Sin línea entre dos zonas pintadas. Las líneas del dibujo de las fotos se redibujan parejas (`lineasParejas`) y sin motas sueltas.
 - Números: `#454D5E`, tamaño `radio * K * (1.25 si un dígito, 0.95 si dos)`, limitado entre `0.9K` y `6K`.
 - Redibujar solo lo necesario: al pintar una zona, repintar su caja delimitadora (guardar `bbox` por zona en `labels.ts`) en lugar de todo el canvas.
 - En la fase 2, los números se dibujan en una capa aparte que se re-renderiza según el zoom, para que siempre se vean nítidos.
@@ -246,8 +248,9 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 
 9. ✅ Notas del usuario del 3 de diciembre de 2026: sin botón «Ver resultado» ni «Imagen terminada» en Descargar mientras se pinta (el final es sorpresa); el panel de fin sube suave mientras la imagen se reencuadra con transición, y la repetición empieza desvaneciendo la imagen terminada hacia la lámina en blanco; en la repetición cada zona aparece con un desvanecido (450 ms), sin saltar de golpe.
 10. ✅ Modo ilustración (Fase A0 del plan, 3 de diciembre de 2026, pipeline v8): anime, caricaturas y colores planos sin tiras pegadas a las líneas, sin cortes en polígonos y con líneas parejas.
+11. ✅ Fases A1 + A5 (3 de diciembre de 2026, pipeline v9): fotos con zonas grandes cortadas por la luz y un solo estilo de línea. Además, pedido del usuario: sin sonidos mientras se pinta (solo la melodía final) y obras de la biblioteca mostradas en blanco y negro.
 
-Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: ✅ v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; ✅ A0 modo ilustración, A1 sin cortes en polígonos, A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
+Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: ✅ v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; ✅ A0 modo ilustración, ✅ A1 sin cortes en polígonos, ✅ A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 
 ## Cómo trabajar en este repo
 

@@ -141,7 +141,9 @@ Recomendación para el usuario mientras tanto: usar la imagen de **mejor calidad
 captura de video ampliada); en anime, una imagen oficial o un fotograma en alta resolución da
 mucho mejor resultado con cualquier método.
 
-### A1. Quitar los cortes en polígonos (`dividir.ts`), el cambio más visible
+### A1. Quitar los cortes en polígonos (`dividir.ts`), el cambio más visible — ✅ hecho
+
+Aplicado el 3 de diciembre de 2026 (v9): `areaMax` ×3,5 y cortes por k-means sobre (L* desenfocada, x, y). Con 6 obras de la biblioteca, los bordes entre piezas del mismo número bajaron entre 30 % y 75 % (Hiroshige 128 → 36, Mucha 78 → 20, Klimt 354 → 244), con el mismo tiempo de proceso.
 
 - Opción recomendada: **no cortar** zonas grandes salvo que sean enormes (subir `areaMax` unas
   3–4 veces), y cuando haya que cortar, cortar **por donde la imagen cambia** (siguiendo el
@@ -184,7 +186,9 @@ pequeñas) por un solo criterio coherente. Mantener la cadena actual como red de
   ajuste) y exigir además un **radio interior mínimo** (con la transformada de distancia, que ya
   existe): una zona donde no cabe un número legible se une a su vecina.
 
-### A5. Un solo estilo de línea, como en un libro para colorear (`board.ts`, `tinta.ts`)
+### A5. Un solo estilo de línea, como en un libro para colorear (`board.ts`, `tinta.ts`) — ✅ hecho
+
+Aplicado el 3 de diciembre de 2026: dos estilos en `render/lineas.ts` (oscuro entre números distintos, suave entre piezas del mismo número) y líneas de las fotos redibujadas con `lineasParejas`. Sin el ajuste «grosor de línea» (decidido con el usuario).
 
 - Dibujar **todos** los contornos entre colores distintos en un gris oscuro (≈ `#3A4150`) con
   grosor uniforme y fino (≈ 1–1,3 px de pantalla, escalado con el zoom en la capa vectorial). Los
@@ -301,7 +305,7 @@ coloreada por la IA.
 
 1. ✅ Parche de la sección 1 aplicado y publicado como v0.5.2.
 2. ✅ **A0** (modo ilustración): arregla el caso de la captura (anime) y comparte piezas con A1 y A5.
-3. **A1 + A5** (cortes y estilo de línea): son los que más cambian el aspecto con menos riesgo.
+3. ✅ **A1 + A5** (cortes y estilo de línea): son los que más cambian el aspecto con menos riesgo.
    Comparar antes/después con 3–4 fotos propias. `VERSION_PIPELINE = 8`.
 4. **A2 + A3 + A4** (regiones, bordes curvos, área mínima visible).
 5. **B** (colores de dibujos sin IA). Sube la versión otra vez.

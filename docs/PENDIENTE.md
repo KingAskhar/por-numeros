@@ -6,8 +6,9 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.6.2** (Releases de GitHub): modo ilustración (procesador v8); sin «Ver resultado» ni imagen terminada a medias; panel de fin suave; repetición con desvanecido (también zona por zona); animaciones según el ajuste de la app.
+- Última versión publicada para Android: **v0.7.0** (Releases de GitHub): fotos con zonas cortadas por la luz y un solo estilo de línea (procesador v9), sin sonidos al pintar y biblioteca en blanco y negro.
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
+- En el equipo del trabajo faltan los navegadores de Playwright (`npx playwright install chromium`).
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
 
@@ -40,5 +41,7 @@ Notas:
 - No elegir solo el siguiente número; bandeja en una sola fila con botón para ver todos.
 - Sin avisos ni movimientos de cámara automáticos.
 - Solo la lupa como ayuda, 2 por dibujo.
+- Sin sonidos mientras se pinta (solo la melodía al terminar).
+- Biblioteca en blanco y negro; prefiere que sus imágenes sean dibujos de líneas en blanco y negro, como en las apps de colorear (buscar dibujos de dominio público y preguntar antes de descargar).
 - Al terminar: preguntar antes de la repetición (15 s); menú de fin abajo de la imagen, nunca encima.
 - Explicar opciones en lenguaje simple, no técnico.
