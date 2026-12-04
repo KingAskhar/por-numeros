@@ -61,3 +61,44 @@ describe('dibujos en blanco y negro', () => {
     expect(Array.from(color)).toEqual([0, 2, 1, 3]);
   });
 });
+
+describe('huecos entre líneas', () => {
+  test('un círculo con un corte de 3 px sigue separando su interior del fondo', () => {
+    const W2 = 200;
+    const H2 = 160;
+    const conCorte = imagen(W2, H2, (x, y) => {
+      const d = Math.hypot(x - 100, y - 80);
+      const enCorte = x > 100 && Math.abs(y - 80) < 1.5; // corte a la derecha
+      if (Math.abs(d - 50) < 1.5 && !enCorte) return [20, 20, 20];
+      return [252, 252, 250];
+    });
+    const l = procesar(conCorte, W2, H2, opciones);
+    expect(l.esDibujo).toBe(true);
+    expect(l.zonaDePixel[80 * W2 + 100]).not.toBe(l.zonaDePixel[5 * W2 + 5]);
+  });
+});
+
+describe('colores con sentido en dibujos sin guía', () => {
+  // Cara simétrica: contorno, dos ojos iguales y una boca, en negro sobre blanco.
+  const W3 = 240;
+  const H3 = 200;
+  const cara = imagen(W3, H3, (x, y) => {
+    const borde = (d: number, r: number): boolean => Math.abs(d - r) < 1.6;
+    if (borde(Math.hypot(x - 120, y - 100), 80)) return [20, 20, 20];
+    if (borde(Math.hypot(x - 90, y - 80), 14) || borde(Math.hypot(x - 150, y - 80), 14)) return [20, 20, 20];
+    if (Math.abs(y - 140) < 1.6 && x > 95 && x < 145) return [20, 20, 20];
+    return [252, 252, 250];
+  });
+  const l = procesar(cara, W3, H3, opciones);
+  const colorEn = (x: number, y: number): [number, number, number] =>
+    l.paleta[l.colorDeZona[l.zonaDePixel[y * W3 + x]]];
+
+  test('los dos ojos llevan el mismo color', () => {
+    expect(colorEn(90, 80)).toEqual(colorEn(150, 80));
+  });
+
+  test('el fondo va en un tono suave y claro', () => {
+    const [r, g, b] = colorEn(5, 5);
+    expect(Math.min(r, g, b)).toBeGreaterThan(200);
+  });
+});

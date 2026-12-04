@@ -110,3 +110,56 @@ function hslARgb(h: number, s: number, l: number): RGB {
   else rgb = [c, 0, x];
   return [Math.round((rgb[0] + m) * 255), Math.round((rgb[1] + m) * 255), Math.round((rgb[2] + m) * 255)];
 }
+
+/**
+ * Cierra los huecos pequeños de las líneas (dibujos antiguos con trazos que no se tocan):
+ * cierre morfológico con radio `r` (dilatar y después erosionar), así una forma casi cerrada
+ * queda como zona propia en lugar de unirse con la de al lado. Solo cambia dónde se cortan
+ * las zonas; las líneas impresas siguen siendo las del dibujo. Devuelve una copia.
+ */
+export function cerrarHuecos(lineas: Uint8Array, W: number, H: number, r: number): Uint8Array {
+  // Vecinos dentro de un disco de radio r (sin el centro).
+  const dx: number[] = [];
+  const dy: number[] = [];
+  for (let y = -r; y <= r; y++) {
+    for (let x = -r; x <= r; x++) {
+      if ((x || y) && x * x + y * y <= r * r + r) {
+        dx.push(x);
+        dy.push(y);
+      }
+    }
+  }
+  const k = dx.length;
+  const dilatada = new Uint8Array(lineas);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const p = y * W + x;
+      if (lineas[p]) continue;
+      for (let i = 0; i < k; i++) {
+        const xx = x + dx[i];
+        const yy = y + dy[i];
+        if (xx >= 0 && yy >= 0 && xx < W && yy < H && lineas[yy * W + xx]) {
+          dilatada[p] = 1;
+          break;
+        }
+      }
+    }
+  }
+  // Erosión: queda lo dilatado que tiene todo su disco dilatado (fuera de la imagen cuenta como
+  // dilatado, para no recortar las líneas que tocan el borde). Las líneas originales siempre quedan.
+  const out = new Uint8Array(lineas);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const p = y * W + x;
+      if (lineas[p] || !dilatada[p]) continue;
+      let todo = 1;
+      for (let i = 0; i < k && todo; i++) {
+        const xx = x + dx[i];
+        const yy = y + dy[i];
+        if (xx >= 0 && yy >= 0 && xx < W && yy < H && !dilatada[yy * W + xx]) todo = 0;
+      }
+      out[p] = todo;
+    }
+  }
+  return out;
+}

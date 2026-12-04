@@ -138,7 +138,7 @@ export class Tablero {
       ctx.stroke(c);
     }
 
-    if (modo !== 'resultado') this.trazarContornos(ctx, r, modo === 'juego' ? rellenas : null, grosor);
+    if (modo !== 'resultado') this.trazarContornos(ctx, r, modo === 'juego' ? rellenas : null);
     // Líneas del dibujo: siempre visibles, como en un libro para colorear (con la imagen original
     // revelada ya están en la foto, así que en «resultado» no se repiten).
     if (this.capaTinta && !(modo === 'resultado' && this.revelar)) {
@@ -150,12 +150,7 @@ export class Tablero {
     ctx.restore();
   }
 
-  private trazarContornos(
-    ctx: CanvasRenderingContext2D,
-    r: Rect,
-    rellenas: Uint8Array | null,
-    grosor: number,
-  ): void {
+  private trazarContornos(ctx: CanvasRenderingContext2D, r: Rect, rellenas: Uint8Array | null): void {
     const c = this.lamina.contornos;
     // Primero las suaves y al final las fuertes, para que los bordes de figura queden encima.
     for (let nivel = 0; nivel < ESTILO_LINEA.length; nivel++) {
@@ -180,7 +175,7 @@ export class Tablero {
       }
       if (!alguna) continue;
       ctx.strokeStyle = ESTILO_LINEA[nivel].color;
-      ctx.lineWidth = grosor * ESTILO_LINEA[nivel].grosor;
+      ctx.lineWidth = ESTILO_LINEA[nivel].anchoTrabajo;
       ctx.stroke();
     }
   }

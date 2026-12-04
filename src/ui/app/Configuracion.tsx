@@ -1,9 +1,11 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { VERSION_PIPELINE } from '../../core/pipeline';
 import type { Tema } from '../../storage/preferencias';
 import { listarProyectos } from '../../storage/projects';
 import { guardarCopiaCompleta, importarArchivo, ACEPTA_COPIAS } from '../copias';
 import { cambiarPreferencias, usePreferencias } from '../preferencias';
+import { formatoDuracion } from '../dom';
+import { calcularEstadisticas, type Estadisticas } from '../estadisticas';
 import { aviso } from '../toast';
 import { IconoAtras, Interruptor } from './componentes';
 import { Guia } from './Guia';
@@ -23,6 +25,12 @@ export function Configuracion() {
   const [verGuia, setVerGuia] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [vieneDeOtraPantalla] = useState(() => FUERA_DE_LA_BARRA.test(rutaAnterior() ?? ''));
+  const [estadisticas, setEstadisticas] = useState<Estadisticas | null>(null);
+  useEffect(() => {
+    void listarProyectos()
+      .then((ps) => setEstadisticas(calcularEstadisticas(ps, new Date())))
+      .catch(() => setEstadisticas(null));
+  }, []);
 
   async function copiaCompleta(): Promise<void> {
     setOcupado(true);
@@ -118,6 +126,44 @@ export function Configuracion() {
             Restaurar desde una copia
           </label>
         </div>
+
+        {estadisticas && estadisticas.laminas > 0 && (
+          <>
+            <h2 class="grupo">Tus estadísticas</h2>
+            <dl class="estadisticas">
+              <div>
+                <dt>Zonas pintadas</dt>
+                <dd>{estadisticas.zonas.toLocaleString('es')}</dd>
+              </div>
+              <div>
+                <dt>Hoy</dt>
+                <dd>{estadisticas.zonasHoy.toLocaleString('es')}</dd>
+              </div>
+              <div>
+                <dt>Láminas terminadas</dt>
+                <dd>
+                  {estadisticas.terminadas} de {estadisticas.laminas}
+                </dd>
+              </div>
+              <div>
+                <dt>Tiempo pintando</dt>
+                <dd>{formatoDuracion(estadisticas.tiempoMs)}</dd>
+              </div>
+              <div>
+                <dt>Zonas por sesión</dt>
+                <dd>{estadisticas.sesiones ? estadisticas.zonasPorSesion : '—'}</dd>
+              </div>
+              <div>
+                <dt>Mejor sesión</dt>
+                <dd>
+                  {estadisticas.sesiones
+                    ? `${estadisticas.mejorSesion} ${estadisticas.mejorSesion === 1 ? 'zona' : 'zonas'}`
+                    : '—'}
+                </dd>
+              </div>
+            </dl>
+          </>
+        )}
 
         <h2 class="grupo">Ayuda</h2>
         <button class="ghost ancho" onClick={() => setVerGuia(true)}>

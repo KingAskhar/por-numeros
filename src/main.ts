@@ -15,8 +15,9 @@ import {
   montarInicio,
   montarNuevaLamina,
 } from './ui/app/montar';
+import type { ImagenElegida } from './ui/imagen';
 import { abrirJuego, type Juego } from './ui/juego';
-import { conectarBotonAtras } from './ui/nativo';
+import { conectarBotonAtras, esNativo } from './ui/nativo';
 import { aplicarPreferencias } from './ui/preferencias';
 import { aviso } from './ui/toast';
 import { registrarRutaAnterior } from './ui/app/navegacion';
@@ -99,9 +100,14 @@ async function irALamina(id: string): Promise<void> {
     const lamina =
       cache?.clave === clave
         ? cache.lamina
-        : await procesarEnWorker(proyecto.imagenFuente, proyecto.opciones, (e) => {
-            if (vigente()) ocupado(true, TEXTO_ETAPA[e]);
-          });
+        : await procesarEnWorker(
+            proyecto.imagenFuente,
+            proyecto.opciones,
+            (e) => {
+              if (vigente()) ocupado(true, TEXTO_ETAPA[e]);
+            },
+            proyecto.imagenColores,
+          );
     cache = { clave, lamina };
     if (!vigente()) return; // el usuario navegó a otro lado mientras tanto
     if (proyecto.versionPipeline !== VERSION_PIPELINE && proyecto.rellenas.some((v) => v === 1)) {
@@ -123,7 +129,7 @@ async function irALamina(id: string): Promise<void> {
   }
 }
 
-async function crearProyecto(imagen: { blob: Blob; nombre: string }, opciones: Opciones): Promise<void> {
+async function crearProyecto(imagen: ImagenElegida, opciones: Opciones): Promise<void> {
   const ahora = Date.now();
   const proyecto: Proyecto = {
     id: nuevoId(),
@@ -131,6 +137,8 @@ async function crearProyecto(imagen: { blob: Blob; nombre: string }, opciones: O
     creado: ahora,
     actualizado: ahora,
     imagenFuente: imagen.blob,
+    // En pintura libre no hacen falta: cada quien elige sus colores.
+    ...(imagen.colores && !opciones.pinturaLibre ? { imagenColores: imagen.colores } : {}),
     opciones,
     rellenas: new Uint8Array(0),
     orden: new Int32Array(0),
@@ -186,3 +194,12 @@ void migrarDesdePrototipo(new Blob()).then((migrada) => {
   enrutar();
 });
 mostrarPresentacion();
+
+// App instalable y sin conexión (solo en la web publicada; el APK ya trae todo adentro).
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !esNativo()) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((e: unknown) => {
+      console.warn('No se pudo activar el modo sin conexión', e);
+    });
+  });
+}

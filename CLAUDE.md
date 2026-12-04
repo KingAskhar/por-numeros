@@ -41,7 +41,7 @@ src/
     color.ts              # sRGB ↔ lineal ↔ CIELAB, tablas precalculadas
     quantize.ts           # k-means++ en espacio Lab, RNG con semilla
     autocolor.ts          # colores automáticos: fusión por ΔE2000
-    dividir.ts            # corta zonas grandes en piezas (Voronoi con semillas en rejilla)
+    dividir.ts            # corta zonas grandes en piezas (k-means sobre luz y posición)
     bloques.ts            # agrupa zonas en bloques (k-means posición + color, estilo SLIC)
     numeracion.ts         # números por bloque, con tope de números por bloque
     filters.ts            # filtro de mayoría, suavizado con preservación de bordes
@@ -54,6 +54,11 @@ src/
     lamina-ilustracion.ts # ilustración → Lámina (sin cortes en piezas)
     armar.ts              # tramo final común: números, bloques, numeración y contornos
     paleta.ts             # color promedio de cada grupo, de oscuro a claro
+    dibujo.ts             # dibujos en blanco y negro: detección, líneas, cierre de huecos
+    lamina-dibujo.ts      # dibujo → Lámina (zonas entre líneas)
+    dibujo-colores.ts     # dibujos sin guía: fondo suave y zonas simétricas del mismo color
+    colores-guia.ts       # dibujos con guía: colores de la versión del ilustrador
+    dificultad.ts         # dificultad automática y tope de 150 colores
     pipeline.ts           # orquesta todo: imagen → Lámina
     rng.ts                # mulberry32
   worker/
@@ -70,6 +75,8 @@ src/
   ui/
     app/                  # pantallas de menú en Preact: Inicio, NuevaLamina, Configuracion, Guia
     juego.ts              # pantalla de juego (DOM nativo)
+    juego-*.ts            # guardado, descargas, zonas y lupa, controles y final de la lámina
+    estadisticas.ts       # resumen de lo pintado (zonas, sesiones, tiempo)
     palette.ts            # bandeja de colores con progreso
     celebracion.ts        # diálogo final y repetición
     imagen.ts             # abrir y normalizar la imagen elegida
@@ -80,10 +87,12 @@ src/
     db.ts                 # esquema IndexedDB y migraciones
     projects.ts           # CRUD de láminas y progreso
     preferencias.ts       # preferencias del dispositivo (localStorage)
+  pwa/sw-plantilla.js     # service worker (vite.config.ts lo completa al compilar)
   types.ts                # tipos compartidos
   styles/
     tokens.css            # colores, tipografía, espaciado (claro y oscuro)
     app.css
+scripts/                  # preparar la biblioteca (Matet), alinear sus colores, íconos de la PWA
 tests/
   core/                   # pruebas de algoritmos con imágenes sintéticas
   e2e/
@@ -129,6 +138,8 @@ interface Proyecto {
   opciones: Opciones;
   rellenas: Uint8Array; // 1 si la zona está pintada
   coloresLibres?: Int32Array; // pintura libre: 0xRRGGBB por zona, -1 sin pintar
+  imagenColores?: Blob; // dibujos de la biblioteca: versión coloreada por el ilustrador
+  sesiones?: { inicio: number; zonas: number; ms: number }[]; // últimas 50 sesiones
   miniatura: Blob;
 }
 ```
@@ -161,7 +172,7 @@ Pasos, en este orden:
 8. Componentes finales, transformada de distancia, y la etiqueta de cada zona en su punto más interior (polo de inaccesibilidad aproximado).
 9. Paleta: color promedio RGB de cada grupo, ordenada por luminancia, eliminando colores sin píxeles.
 
-Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original.
+Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original. Desde v11 se cierran los huecos de hasta 4 px entre líneas (`cerrarHuecos`, cierre con disco de radio 2). Sin guía, el fondo (zona grande que toca el borde) va en crema y, si el dibujo es simétrico (eje vertical donde ≥ 45 % de las líneas coinciden con su reflejo), las zonas en espejo llevan el mismo color. Con guía (`imagenColores`, la página coloreada por el ilustrador alineada por `scripts/alinear-colores.mjs`), las regiones también se cortan donde la guía cambia de color y el color de cada zona es el promedio de la guía en su interior (a ≥ 3 px del borde), agrupado por ΔE2000 < 9.
 
 Cortes de zonas grandes en fotos (`dividir.ts`, v9): semillas iniciales en rejilla y después k-means sobre (L* desenfocada con radio 5, x, y), donde ΔL = 8 pesa lo mismo que alejarse el tamaño de una pieza: los cortes siguen luces y sombras grandes, no líneas rectas.
 
@@ -174,7 +185,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 - La lámina se dibuja en un canvas de `W*K × H*K`, con `K = clamp(floor(1920 / max(W, H)), 2, 4)`.
 - Zona sin pintar: blanco. Zona sin pintar del color seleccionado: gris `#CED5E1`. Zona pintada: color de paleta o, con `revelarOriginal`, los píxeles de la imagen original escalada a `W*K × H*K`.
 - Bordes (`contours.ts`, v10): cada cadena pasa dos veces por un promedio móvil de radio 3 (quita la escalera de píxeles), después Douglas-Peucker (0,6 px) y Chaikin (2 iteraciones); el marco de la imagen queda recto.
-- Un solo estilo de línea, como en un libro para colorear (`render/lineas.ts`): entre zonas de números distintos, gris oscuro `#3A4150` de 1,1 px; entre piezas del mismo número (cortes de zonas grandes), suave `#E3E6EC` de 0,6 px. Sin línea entre dos zonas pintadas. Las líneas del dibujo de las fotos se redibujan parejas (`lineasParejas`) y sin motas sueltas.
+- Un solo estilo de línea, como en un libro para colorear (`render/lineas.ts`): entre zonas de colores distintos, gris oscuro `#3A4150` de 0,8 px de trabajo (2–3 px de lienzo); entre piezas del mismo color (aunque lleven otro número por estar en otra parte), suave `#E3E6EC` de 0,3 px de trabajo. Sin línea entre dos zonas pintadas. En las fotos no se imprimen líneas del dibujo (v10); en dibujos e ilustraciones sí, sin motas sueltas.
 - Números: `#454D5E`, tamaño `radio * K * (1.25 si un dígito, 0.95 si dos)`, limitado entre `0.9K` y `6K`.
 - Redibujar solo lo necesario: al pintar una zona, repintar su caja delimitadora (guardar `bbox` por zona en `labels.ts`) en lugar de todo el canvas.
 - En la fase 2, los números se dibujan en una capa aparte que se re-renderiza según el zoom, para que siempre se vean nítidos.
@@ -212,7 +223,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 ## Hoja de ruta
 
-Estado al 1 de diciembre de 2026: fase 1 completa; de la fase 2 faltan el PDF tamaño carta; de la fase 3, la animación final ya existe (repetición del coloreado) y el tiempo invertido se guarda por lámina. Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
+Estado al 3 de diciembre de 2026: fases 1 y 2 completas; de la fase 3, la animación final ya existe (repetición del coloreado) y el tiempo invertido se guarda por lámina. Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
 
 Fase 1, migración (hecha):
 
@@ -232,9 +243,9 @@ Fase 2, calidad:
 
 Fase 3, extras:
 
-1. PWA instalable y funcionamiento sin conexión.
+1. ✅ PWA instalable y funcionamiento sin conexión: `public/manifest.webmanifest`, íconos en `public/iconos/` (`scripts/iconos-pwa.mjs`) y service worker generado al compilar (plugin en `vite.config.ts`): guarda la app al instalarse, páginas primero de la red, el resto primero de la caché; las obras se guardan al abrirlas. No se registra en el APK.
 2. ✅ Animación al completar la lámina. Las animaciones las decide solo el ajuste «Animaciones» de la app (no `prefers-reduced-motion`, que el ahorro de energía de muchas tablets activa).
-3. ⏳ Estadísticas: tiempo invertido (✅ por lámina), zonas pintadas por sesión.
+3. ✅ Estadísticas: tiempo por lámina y sesiones de pintura (zonas y tiempo); resumen en Configuración.
 
 Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 
@@ -251,6 +262,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 10. ✅ Modo ilustración (Fase A0 del plan, 3 de diciembre de 2026, pipeline v8): anime, caricaturas y colores planos sin tiras pegadas a las líneas, sin cortes en polígonos y con líneas parejas.
 11. ✅ Fotos más limpias (3 de diciembre de 2026, pipeline v10, pedido del usuario tras ver las líneas irregulares en el teléfono): sin líneas impresas pixeladas, sin tiras ni zonas donde no cabe el número, y bordes curvos sin escalones. Biblioteca con categoría «Para colorear»: 18 páginas de álbumes de Jean Matet (1920–1925, Wikimedia Commons, dominio público), recortadas y limpiadas a blanco y negro; el dibujo del día sale de ahí.
 12. ✅ Fases A1 + A5 (3 de diciembre de 2026, pipeline v9): fotos con zonas grandes cortadas por la luz y un solo estilo de línea. Además, pedido del usuario: sin sonidos mientras se pinta (solo la melodía final) y obras de la biblioteca mostradas en blanco y negro.
+13. ✅ Pendientes del 3 de diciembre de 2026 (pipeline v11): `juego.ts` dividido en módulos, líneas del tablero más gruesas (en píxeles de trabajo, se ven igual al ver la lámina entera en el teléfono) y suaves entre piezas del mismo color, huecos cerrados en dibujos, colores de Matet en sus 28 dibujos, fondo y simetría en los demás, PWA y estadísticas.
 
 Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: ✅ v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; ✅ A0 modo ilustración, ✅ A1 sin cortes en polígonos, ✅ A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 

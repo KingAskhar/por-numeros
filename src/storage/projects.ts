@@ -55,7 +55,14 @@ export async function eliminarProyecto(id: string): Promise<void> {
 export type CambiosProgreso = Partial<
   Pick<
     Proyecto,
-    'rellenas' | 'orden' | 'miniatura' | 'tiempoMs' | 'ayudasUsadas' | 'versionPipeline' | 'coloresLibres'
+    | 'rellenas'
+    | 'orden'
+    | 'miniatura'
+    | 'tiempoMs'
+    | 'ayudasUsadas'
+    | 'versionPipeline'
+    | 'coloresLibres'
+    | 'sesiones'
   >
 >;
 

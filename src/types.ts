@@ -91,6 +91,16 @@ export interface Lamina {
   versionPipeline: number;
 }
 
+/** Una sesión de pintura: desde que se abre una lámina hasta que se cierra. */
+export interface SesionPintura {
+  /** cuándo empezó (ms desde 1970) */
+  inicio: number;
+  /** zonas pintadas en la sesión */
+  zonas: number;
+  /** tiempo coloreando en la sesión, en ms */
+  ms: number;
+}
+
 export interface Proyecto {
   id: string;
   nombre: string;
@@ -105,17 +115,28 @@ export interface Proyecto {
   orden: Int32Array;
   /** pintura libre: color elegido por zona (0xRRGGBB, -1 sin pintar); falta en las demás láminas */
   coloresLibres?: Int32Array;
+  /** dibujos de la biblioteca: la versión coloreada por el ilustrador, de donde salen los colores */
+  imagenColores?: Blob;
   miniatura: Blob;
   versionPipeline: number;
   /** milisegundos coloreando */
   tiempoMs: number;
   /** ayudas gastadas en este dibujo (buscar); falta en láminas anteriores */
   ayudasUsadas?: number;
+  /** sesiones de pintura (cada vez que se abrió la lámina y se pintó algo), las últimas 50 */
+  sesiones?: SesionPintura[];
 }
 
 export type Etapa = 'preparando' | 'agrupando' | 'separando' | 'numerando' | 'trazando';
 
-export type MensajeAlWorker = { tipo: 'procesar'; id: number; imagen: Blob; opciones: Opciones };
+export type MensajeAlWorker = {
+  tipo: 'procesar';
+  id: number;
+  imagen: Blob;
+  opciones: Opciones;
+  /** versión coloreada del dibujo, alineada y del mismo tamaño (obras de la biblioteca) */
+  colores?: Blob;
+};
 
 export type MensajeDelWorker =
   | { tipo: 'progreso'; id: number; etapa: Etapa }

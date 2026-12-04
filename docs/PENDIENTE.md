@@ -6,9 +6,14 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.8.0** (Releases de GitHub): fotos más limpias (procesador v10: sin líneas pixeladas, sin tiras, bordes curvos) y la categoría «Para colorear» con 18 páginas de Jean Matet (`scripts/preparar-biblioteca.mjs` las prepara).
-- Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
+- Última versión publicada para Android: **v0.9.0** (Releases de GitHub, 3 de diciembre de 2026, procesador v11): `juego.ts` dividido en módulos; líneas del tablero más gruesas y suaves entre piezas del mismo color; dibujos con huecos cerrados, fondo suave y simetría; **28 páginas de Jean Matet con los colores del propio ilustrador** (`scripts/alinear-colores.mjs`); **PWA** instalable y sin conexión; **estadísticas** de sesiones en Configuración.
+- Todo compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 - En Windows, si PowerShell bloquea `npx`, usar `npx.cmd` y `npm.cmd`.
+
+## Esperando decisión del usuario
+
+- **Obras a color de la biblioteca (31):** que el usuario diga cuáles quitar (borrar el archivo y su entrada en `biblioteca.json`).
+- **IA (Fase C1, foto → dibujo de líneas):** candidato principal _Informative Drawings_ (Chan et al., CVPR 2022), que ya tiene una versión ONNX publicada; correría en el teléfono con `onnxruntime-web` (dependencia nueva) más el modelo descargado. Falta: aprobación del usuario para la dependencia, confirmar la licencia en el LICENSE del repositorio original (las fuentes secundarias dicen MIT) y medir tamaño y tiempo en un teléfono medio. _Anime2Sketch_ (código MIT; licencia de los pesos sin confirmar) para anime.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
 

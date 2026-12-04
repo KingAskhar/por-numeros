@@ -40,11 +40,12 @@ export function procesarEnWorker(
   imagen: Blob,
   opciones: Opciones,
   alProgreso: (e: Etapa) => void = () => {},
+  colores?: Blob,
 ): Promise<Lamina> {
   const id = siguienteId++;
   return new Promise((resolver, rechazar) => {
     pendientes.set(id, { resolver, rechazar, alProgreso });
-    const mensaje: MensajeAlWorker = { tipo: 'procesar', id, imagen, opciones };
+    const mensaje: MensajeAlWorker = { tipo: 'procesar', id, imagen, opciones, colores };
     obtenerWorker().postMessage(mensaje);
   });
 }

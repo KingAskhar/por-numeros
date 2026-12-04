@@ -7,6 +7,8 @@ const EXTENSIONES = /\.(jpe?g|png|webp|gif|bmp|avif|hei[cf])$/;
 export interface ImagenElegida {
   blob: Blob;
   nombre: string;
+  /** obras de la biblioteca: versión coloreada por el ilustrador, de donde salen los colores */
+  colores?: Blob;
 }
 
 /**

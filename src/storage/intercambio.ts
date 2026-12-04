@@ -1,4 +1,4 @@
-import type { Proyecto } from '../types';
+import type { Proyecto, SesionPintura } from '../types';
 import { guardarProyecto, normalizarOpciones, obtenerProyecto } from './projects';
 
 /** Marca del archivo, para reconocerlo al importar. */
@@ -17,6 +17,7 @@ interface ProyectoSerializado {
   versionPipeline: number;
   tiempoMs: number;
   ayudasUsadas?: number;
+  sesiones?: SesionPintura[];
   /** base64 */
   rellenas: string;
   orden: number[];
@@ -24,6 +25,8 @@ interface ProyectoSerializado {
   coloresLibres?: number[];
   /** data:image/…;base64,… */
   imagen: string;
+  /** dibujos de la biblioteca: versión coloreada (data:image/…) */
+  imagenColores?: string;
   miniatura: string;
 }
 
@@ -78,10 +81,12 @@ export async function exportarProyectos(proyectos: Proyecto[]): Promise<Blob> {
       versionPipeline: p.versionPipeline,
       tiempoMs: p.tiempoMs,
       ayudasUsadas: p.ayudasUsadas ?? 0,
+      ...(p.sesiones?.length ? { sesiones: p.sesiones } : {}),
       rellenas: bytesABase64(p.rellenas),
       orden: Array.from(p.orden),
       ...(p.coloresLibres ? { coloresLibres: Array.from(p.coloresLibres) } : {}),
       imagen: await blobADataUrl(p.imagenFuente),
+      ...(p.imagenColores ? { imagenColores: await blobADataUrl(p.imagenColores) } : {}),
       miniatura: await blobADataUrl(p.miniatura),
     });
   }
@@ -98,6 +103,11 @@ export async function exportarProyectos(proyectos: Proyecto[]): Promise<Blob> {
 
 const esNumero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const esTexto = (v: unknown): v is string => typeof v === 'string';
+
+const esSesion = (v: unknown): v is SesionPintura => {
+  const s = (v ?? {}) as Partial<SesionPintura>;
+  return esNumero(s.inicio) && esNumero(s.zonas) && esNumero(s.ms) && s.zonas >= 0 && s.ms >= 0;
+};
 
 const coloresLibresValidos = (v: unknown): v is number[] =>
   Array.isArray(v) && v.every((c) => Number.isInteger(c) && c >= -1 && c <= 0xffffff);
@@ -129,6 +139,7 @@ function aProyecto(x: unknown): Proyecto {
     creado: o.creado,
     actualizado: o.actualizado,
     imagenFuente: dataUrlABlob(o.imagen),
+    ...(esTexto(o.imagenColores) ? { imagenColores: dataUrlABlob(o.imagenColores) } : {}),
     miniatura: dataUrlABlob(o.miniatura),
     opciones: normalizarOpciones(o.opciones),
     rellenas: base64ABytes(o.rellenas).map((v) => (v ? 1 : 0)),
@@ -136,6 +147,7 @@ function aProyecto(x: unknown): Proyecto {
     versionPipeline: o.versionPipeline,
     tiempoMs: Math.max(0, o.tiempoMs),
     ayudasUsadas: esNumero(o.ayudasUsadas) ? Math.max(0, Math.floor(o.ayudasUsadas)) : 0,
+    ...(Array.isArray(o.sesiones) ? { sesiones: o.sesiones.filter(esSesion).slice(-50) } : {}),
     ...(coloresLibresValidos(o.coloresLibres) ? { coloresLibres: Int32Array.from(o.coloresLibres) } : {}),
   };
 }

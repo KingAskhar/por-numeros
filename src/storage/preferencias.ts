@@ -1,5 +1,3 @@
-import { DIFICULTADES, type Dificultad } from '../types';
-
 export type Tema = 'sistema' | 'claro' | 'oscuro';
 
 export interface Preferencias {
@@ -10,8 +8,6 @@ export interface Preferencias {
   /** gris más oscuro para las zonas del color elegido (útil con muchos colores parecidos) */
   resaltadoFuerte: boolean;
   guiaVista: boolean;
-  /** última dificultad usada, para proponerla en la próxima lámina */
-  dificultad: Dificultad;
 }
 
 export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
@@ -21,7 +17,6 @@ export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
   tema: 'sistema',
   resaltadoFuerte: false,
   guiaVista: false,
-  dificultad: 'media',
 };
 
 const CLAVE = 'por-numeros:preferencias';
@@ -44,9 +39,6 @@ export function leerPreferencias(): Preferencias {
     tema: TEMAS.includes(crudo.tema as Tema) ? (crudo.tema as Tema) : d.tema,
     resaltadoFuerte: booleano(crudo.resaltadoFuerte, d.resaltadoFuerte),
     guiaVista: booleano(crudo.guiaVista, d.guiaVista),
-    dificultad: DIFICULTADES.includes(crudo.dificultad as Dificultad)
-      ? (crudo.dificultad as Dificultad)
-      : d.dificultad,
   };
 }
 

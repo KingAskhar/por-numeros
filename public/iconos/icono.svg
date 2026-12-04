@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Ícono de la app instalable: el logo de cuatro cuadros sobre fondo claro, con margen para
+       que los íconos «maskable» (recortados en círculo o en gota) no corten el dibujo. -->
+  <rect width="512" height="512" fill="#EDF0F5"/>
+  <g transform="translate(116 116) scale(10.77)">
+    <rect x="1" y="1" width="11" height="11" rx="3" fill="#F2B33D"/>
+    <rect x="14" y="1" width="11" height="11" rx="3" fill="#2F5BEA"/>
+    <rect x="1" y="14" width="11" height="11" rx="3" fill="#E0533F"/>
+    <rect x="14" y="14" width="11" height="11" rx="3" fill="#fff" stroke="#1E2330" stroke-width="1.5"/>
+    <text x="19.5" y="22.5" font-size="8" font-weight="700" text-anchor="middle" fill="#1E2330" font-family="Arial, Helvetica, sans-serif">4</text>
+  </g>
+</svg>

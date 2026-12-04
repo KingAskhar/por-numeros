@@ -8,6 +8,10 @@ export interface ObraBiblioteca {
   categoria: 'colorear' | 'japoneses' | 'naturaleza' | 'pinturas' | 'fantasia';
   fuente: string;
   licencia: string;
+  /** versión coloreada por el autor, alineada con el dibujo (da los colores de los números) */
+  colores?: string;
+  /** página de donde sale la versión coloreada */
+  fuenteColores?: string;
   ancho: number;
   alto: number;
 }

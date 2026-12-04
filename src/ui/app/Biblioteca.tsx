@@ -64,6 +64,14 @@ export function Biblioteca() {
                   <a href={o.fuente} target="_blank" rel="noopener noreferrer">
                     Fuente
                   </a>
+                  {o.fuenteColores && (
+                    <>
+                      {' · '}
+                      <a href={o.fuenteColores} target="_blank" rel="noopener noreferrer">
+                        Colores del autor
+                      </a>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

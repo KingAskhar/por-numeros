@@ -7,15 +7,16 @@
 //   node scripts/preparar-biblioteca.mjs .                  → todas las páginas de PAGINAS
 //   node scripts/preparar-biblioteca.mjs . fleurs 0.15      → solo un álbum, con otro umbral
 //                                                            para el marco de abajo
+//   node scripts/preparar-biblioteca.mjs . betes 1          → sin buscar el marco
 // Escribe public/biblioteca/matet-<álbum>-<página>.jpg y, con todas, matet-nuevas.json con
 // los datos (fuente, licencia, tamaño) para copiar a biblioteca.json con su título y
 // categoría «colorear». Para agregar páginas, sumar el álbum a ALBUMES y la página a PAGINAS
 // (solo álbumes publicados hasta 1930, por los derechos en EE. UU.).
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
-const proyecto = process.argv[2];
+const proyecto = resolve(process.argv[2] ?? '.');
 const soloAlbum = process.argv[3] ?? null;
 const UMBRAL_MARCO = Number(process.argv[4] ?? 0.3);
 const require = createRequire(join(proyecto, 'package.json'));
@@ -27,6 +28,8 @@ const ALBUMES = {
   domestiques: ['Animaux domestiques - Ill. Jean Matet - btv1b10573582b', 1920],
   sauvages: ['Animaux sauvages - ll. de Jean Matet - btv1b10573583s', 1920],
   oiseaux: ['Les oiseaux travestis - Ill. de Jean Matet - btv1b105740229', 1923],
+  champs: ['Aux champs - Ill. Jean Matet - btv1b105800155', 1922],
+  betes: ["Les bêtes s'amusent - Illustrateur Jean Matet - btv1b105735758", 1925],
 };
 // Los elefantes (sauvages 4) quedaron fuera: el rayado daba más de 1300 zonas.
 const PAGINAS = [
@@ -48,6 +51,16 @@ const PAGINAS = [
   ['sauvages', 11, 12],
   ['oiseaux', 3, 24],
   ['oiseaux', 7, 24],
+  ['champs', 3, 23],
+  ['champs', 5, 23],
+  ['champs', 7, 23],
+  ['champs', 9, 23],
+  ['champs', 11, 23],
+  ['betes', 3, 12],
+  ['betes', 5, 12],
+  ['betes', 7, 12],
+  ['betes', 9, 12],
+  ['betes', 11, 12],
 ];
 const dos = (n) => String(n).padStart(2, '0');
 
@@ -92,10 +105,11 @@ for (const [album, num, total] of PAGINAS.filter((p) => !soloAlbum || p[0] === s
         bot = H0 - top,
         izq = Math.round(W0 * 0.03),
         der = W0 - izq;
-      const limY = Math.round(H0 * 0.2),
-        limX = Math.round(W0 * 0.2);
+      // UMBRAL ≥ 1: sin buscar marco (páginas con mucho rayado cerca del borde).
+      const limY = UMBRAL >= 1 ? top : Math.round(H0 * 0.2),
+        limX = UMBRAL >= 1 ? izq : Math.round(W0 * 0.2);
       for (let y = top; y < limY; y++) if (fila(y, izq, der) > 0.3) top = y + Math.round(H0 * 0.012);
-      for (let y = bot - 1; y > H0 - Math.round(H0 * 0.35); y--)
+      for (let y = bot - 1; y > (UMBRAL >= 1 ? bot : H0 - Math.round(H0 * 0.35)); y--)
         if (fila(y, izq, der) > UMBRAL) bot = y - Math.round(H0 * 0.012);
       for (let x = izq; x < limX; x++) if (col(x, top, bot) > 0.3) izq = x + Math.round(W0 * 0.012);
       for (let x = der - 1; x > W0 - limX; x--) if (col(x, top, bot) > 0.3) der = x - Math.round(W0 * 0.012);
@@ -142,6 +156,6 @@ for (const [album, num, total] of PAGINAS.filter((p) => !soloAlbum || p[0] === s
   });
   console.info(`${id}: ${r.ancho}×${r.alto}, ${r.bytes.length} bytes, ${r.licencia}`);
 }
-if (!soloAlbum)
+if (!soloAlbum || process.argv[5] === 'json')
   writeFileSync(join(proyecto, 'public', 'biblioteca', 'matet-nuevas.json'), JSON.stringify(salida, null, 2));
 await navegador.close();

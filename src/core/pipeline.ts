@@ -27,10 +27,12 @@ import { mulberry32, SEMILLA } from './rng';
  * v8 → modo ilustración: colores planos, sin tiras de borde, sin cortes y líneas parejas
  *      (las fotos no cambian).
  * v9 → fotos: zonas grandes cortadas por la luz (no en polígonos) y líneas del dibujo parejas.
+ * v11 → dibujos: huecos chicos entre líneas cerrados y colores de una guía (la versión del
+ *       ilustrador) cuando la hay.
  * v10 → fotos sin tiras ni zonas donde no cabe el número, sin líneas impresas; bordes suavizados
  *       con promedio móvil en todos los modos.
  */
-export const VERSION_PIPELINE = 10;
+export const VERSION_PIPELINE = 11;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -146,6 +148,8 @@ export function procesar(
   alProgreso: (etapa: Etapa) => void = () => {},
   /** máximo de números en la lámina (con la dificultad automática, 150) */
   topeColores = Infinity,
+  /** dibujos: versión coloreada alineada, del mismo tamaño (RGBA), de donde salen los colores */
+  guia: Uint8ClampedArray | null = null,
 ): Lamina {
   const n = W * H;
   const params = parametros(opciones.dificultad);
@@ -154,7 +158,7 @@ export function procesar(
 
   if (esDibujoParaColorear(labOriginal, n)) {
     alProgreso('preparando');
-    const lamina = procesarDibujo(labOriginal, W, H, params, opciones, alProgreso, topeColores);
+    const lamina = procesarDibujo(labOriginal, W, H, params, opciones, alProgreso, topeColores, guia);
     return { ...lamina, escala: escalaPantalla(W, H), versionPipeline: VERSION_PIPELINE };
   }
 

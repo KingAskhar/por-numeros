@@ -9,7 +9,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(03_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1594,
-    "alto": 970
+    "alto": 970,
+    "colores": "matet-fleurs-03-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(02_of_12).jpg"
   },
   {
     "id": "matet-fleurs-05",
@@ -21,7 +23,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(05_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1589,
-    "alto": 674
+    "alto": 674,
+    "colores": "matet-fleurs-05-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(04_of_12).jpg"
   },
   {
     "id": "matet-fleurs-07",
@@ -33,7 +37,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(07_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1585,
-    "alto": 807
+    "alto": 807,
+    "colores": "matet-fleurs-07-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(06_of_12).jpg"
   },
   {
     "id": "matet-fleurs-09",
@@ -45,7 +51,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(09_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1586,
-    "alto": 751
+    "alto": 751,
+    "colores": "matet-fleurs-09-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(08_of_12).jpg"
   },
   {
     "id": "matet-fleurs-11",
@@ -57,7 +65,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(11_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1359,
-    "alto": 724
+    "alto": 724,
+    "colores": "matet-fleurs-11-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Grosses_fleurs_-_Ill._Jean_Matet_-_btv1b10573580f_(10_of_12).jpg"
   },
   {
     "id": "matet-cocorico-03",
@@ -69,7 +79,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(03_of_27).jpg",
     "licencia": "Dominio público",
     "ancho": 1499,
-    "alto": 1600
+    "alto": 1600,
+    "colores": "matet-cocorico-03-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(02_of_27).jpg"
   },
   {
     "id": "matet-cocorico-05",
@@ -81,7 +93,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(05_of_27).jpg",
     "licencia": "Dominio público",
     "ancho": 1262,
-    "alto": 1600
+    "alto": 1600,
+    "colores": "matet-cocorico-05-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(04_of_27).jpg"
   },
   {
     "id": "matet-cocorico-09",
@@ -93,7 +107,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(09_of_27).jpg",
     "licencia": "Dominio público",
     "ancho": 1262,
-    "alto": 1600
+    "alto": 1600,
+    "colores": "matet-cocorico-09-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(08_of_27).jpg"
   },
   {
     "id": "matet-cocorico-11",
@@ -105,7 +121,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(11_of_27).jpg",
     "licencia": "Dominio público",
     "ancho": 1445,
-    "alto": 1600
+    "alto": 1600,
+    "colores": "matet-cocorico-11-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Co-co-ri-co_-_Ill._Jean_Matet_-_btv1b10574021v_(10_of_27).jpg"
   },
   {
     "id": "matet-domestiques-02",
@@ -117,7 +135,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(02_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1600,
-    "alto": 1186
+    "alto": 1186,
+    "colores": "matet-domestiques-02-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(03_of_12).jpg"
   },
   {
     "id": "matet-domestiques-04",
@@ -129,7 +149,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(04_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1600,
-    "alto": 1175
+    "alto": 1175,
+    "colores": "matet-domestiques-04-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(05_of_12).jpg"
   },
   {
     "id": "matet-domestiques-09",
@@ -141,7 +163,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(09_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1600,
-    "alto": 1181
+    "alto": 1181,
+    "colores": "matet-domestiques-09-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(08_of_12).jpg"
   },
   {
     "id": "matet-domestiques-11",
@@ -153,7 +177,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(11_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1600,
-    "alto": 1180
+    "alto": 1180,
+    "colores": "matet-domestiques-11-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_domestiques_-_Ill._Jean_Matet_-_btv1b10573582b_(10_of_12).jpg"
   },
   {
     "id": "matet-sauvages-02",
@@ -165,7 +191,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_sauvages_-_ll._de_Jean_Matet_-_btv1b10573583s_(02_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1417,
-    "alto": 1075
+    "alto": 1075,
+    "colores": "matet-sauvages-02-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_sauvages_-_ll._de_Jean_Matet_-_btv1b10573583s_(03_of_12).jpg"
   },
   {
     "id": "matet-sauvages-09",
@@ -177,7 +205,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_sauvages_-_ll._de_Jean_Matet_-_btv1b10573583s_(09_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1600,
-    "alto": 937
+    "alto": 937,
+    "colores": "matet-sauvages-09-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_sauvages_-_ll._de_Jean_Matet_-_btv1b10573583s_(08_of_12).jpg"
   },
   {
     "id": "matet-sauvages-11",
@@ -189,7 +219,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Animaux_sauvages_-_ll._de_Jean_Matet_-_btv1b10573583s_(11_of_12).jpg",
     "licencia": "Dominio público",
     "ancho": 1480,
-    "alto": 978
+    "alto": 978,
+    "colores": "matet-sauvages-11-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Animaux_sauvages_-_ll._de_Jean_Matet_-_btv1b10573583s_(10_of_12).jpg"
   },
   {
     "id": "matet-oiseaux-03",
@@ -201,7 +233,9 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Les_oiseaux_travestis_-_Ill._de_Jean_Matet_-_btv1b105740229_(03_of_24).jpg",
     "licencia": "Dominio público",
     "ancho": 1362,
-    "alto": 1600
+    "alto": 1600,
+    "colores": "matet-oiseaux-03-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_oiseaux_travestis_-_Ill._de_Jean_Matet_-_btv1b105740229_(02_of_24).jpg"
   },
   {
     "id": "matet-oiseaux-07",
@@ -213,7 +247,149 @@
     "fuente": "https://commons.wikimedia.org/wiki/File:Les_oiseaux_travestis_-_Ill._de_Jean_Matet_-_btv1b105740229_(07_of_24).jpg",
     "licencia": "Dominio público",
     "ancho": 1351,
-    "alto": 1600
+    "alto": 1600,
+    "colores": "matet-oiseaux-07-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_oiseaux_travestis_-_Ill._de_Jean_Matet_-_btv1b105740229_(06_of_24).jpg"
+  },
+  {
+    "id": "matet-champs-03",
+    "archivo": "matet-champs-03.jpg",
+    "titulo": "Pavo y gallinas",
+    "autor": "Jean Matet",
+    "fecha": "1922",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(03_of_23).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1555,
+    "colores": "matet-champs-03-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(02_of_23).jpg"
+  },
+  {
+    "id": "matet-champs-05",
+    "archivo": "matet-champs-05.jpg",
+    "titulo": "Cabra y cabrito",
+    "autor": "Jean Matet",
+    "fecha": "1922",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(05_of_23).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1525,
+    "colores": "matet-champs-05-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(04_of_23).jpg"
+  },
+  {
+    "id": "matet-champs-07",
+    "archivo": "matet-champs-07.jpg",
+    "titulo": "El caballo",
+    "autor": "Jean Matet",
+    "fecha": "1922",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(07_of_23).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1590,
+    "alto": 1600,
+    "colores": "matet-champs-07-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(06_of_23).jpg"
+  },
+  {
+    "id": "matet-champs-09",
+    "archivo": "matet-champs-09.jpg",
+    "titulo": "La vaca y sus vecinos",
+    "autor": "Jean Matet",
+    "fecha": "1922",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(09_of_23).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1567,
+    "colores": "matet-champs-09-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(08_of_23).jpg"
+  },
+  {
+    "id": "matet-champs-11",
+    "archivo": "matet-champs-11.jpg",
+    "titulo": "El burro y el perro",
+    "autor": "Jean Matet",
+    "fecha": "1922",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(11_of_23).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1534,
+    "colores": "matet-champs-11-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Aux_champs_-_Ill._Jean_Matet_-_btv1b105800155_(10_of_23).jpg"
+  },
+  {
+    "id": "matet-betes-03",
+    "archivo": "matet-betes-03.jpg",
+    "titulo": "El balancín",
+    "autor": "Jean Matet",
+    "fecha": "1925",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(03_of_12).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1006,
+    "colores": "matet-betes-03-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(02_of_12).jpg"
+  },
+  {
+    "id": "matet-betes-05",
+    "archivo": "matet-betes-05.jpg",
+    "titulo": "Chapuzón",
+    "autor": "Jean Matet",
+    "fecha": "1925",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(05_of_12).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1011,
+    "colores": "matet-betes-05-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(04_of_12).jpg"
+  },
+  {
+    "id": "matet-betes-07",
+    "archivo": "matet-betes-07.jpg",
+    "titulo": "La ronda",
+    "autor": "Jean Matet",
+    "fecha": "1925",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(07_of_12).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1001,
+    "colores": "matet-betes-07-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(06_of_12).jpg"
+  },
+  {
+    "id": "matet-betes-09",
+    "archivo": "matet-betes-09.jpg",
+    "titulo": "Partido de pelota",
+    "autor": "Jean Matet",
+    "fecha": "1925",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(09_of_12).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1008,
+    "colores": "matet-betes-09-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(08_of_12).jpg"
+  },
+  {
+    "id": "matet-betes-11",
+    "archivo": "matet-betes-11.jpg",
+    "titulo": "La carrera",
+    "autor": "Jean Matet",
+    "fecha": "1925",
+    "categoria": "colorear",
+    "fuente": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(11_of_12).jpg",
+    "licencia": "Dominio público",
+    "ancho": 1600,
+    "alto": 1009,
+    "colores": "matet-betes-11-color.jpg",
+    "fuenteColores": "https://commons.wikimedia.org/wiki/File:Les_b%C3%AAtes_s'amusent_-_Illustrateur_Jean_Matet_-_btv1b105735758_(10_of_12).jpg"
   },
   {
     "id": "hokusai-gran-ola",

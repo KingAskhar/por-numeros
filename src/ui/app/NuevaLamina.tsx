@@ -73,7 +73,10 @@ export function NuevaLamina(props: {
         const r = await fetch(urlBiblioteca(obra.archivo));
         if (!r.ok) throw new Error('No se pudo abrir la obra');
         const blob = await r.blob();
-        if (vigente) usar({ blob, nombre: obra.titulo });
+        // Si la obra trae la versión coloreada por su autor, los números usan esos colores.
+        const rc = obra.colores ? await fetch(urlBiblioteca(obra.colores)) : null;
+        const colores = rc?.ok ? await rc.blob() : undefined;
+        if (vigente) usar({ blob, nombre: obra.titulo, colores });
       })
       .catch((e: unknown) => aviso(e instanceof Error ? e.message : 'No se pudo abrir la obra'))
       .finally(() => vigente && setAbriendo(false));

@@ -10,7 +10,7 @@ const enviar = (m: MensajeDelWorker, transferir: Transferable[] = []): void =>
   ambito.postMessage(m, transferir);
 
 ambito.onmessage = async (ev: MessageEvent<MensajeAlWorker>) => {
-  const { id, imagen, opciones } = ev.data;
+  const { id, imagen, opciones, colores } = ev.data;
   try {
     const bmp = await createImageBitmap(imagen);
     // Vista previa pequeña: ¿es un dibujo en blanco y negro? Entonces se procesa más grande.
@@ -23,6 +23,12 @@ ambito.onmessage = async (ev: MessageEvent<MensajeAlWorker>) => {
     const { W, H } = dimensionesTrabajo(bmp.width, bmp.height, dificultad, previa.esDibujo);
     const px = rasterizar(bmp, W, H);
     bmp.close();
+    let guia: Uint8ClampedArray | null = null;
+    if (colores && previa.esDibujo) {
+      const bmpColores = await createImageBitmap(colores);
+      guia = rasterizar(bmpColores, W, H);
+      bmpColores.close();
+    }
 
     const inicio = performance.now();
     let marca = inicio;
@@ -44,6 +50,7 @@ ambito.onmessage = async (ev: MessageEvent<MensajeAlWorker>) => {
         enviar({ tipo: 'progreso', id, etapa });
       },
       auto ? TOPE_COLORES_AUTO : Infinity,
+      guia,
     );
     medir();
     if (import.meta.env.DEV) {

@@ -1,8 +1,20 @@
 import type { Etapa, Lamina, OpcionesProceso, RGB } from '../types';
 import { calcularBloques } from './bloques';
-import { luminancia, type ImagenLab } from './color';
+import { luminancia, rgbaALab, type ImagenLab } from './color';
+import { coloresAutomaticos } from './autocolor';
+import { coloresDesdeGuia } from './colores-guia';
+import { ejeDeSimetria, parejasEnEspejo, zonasDeFondo } from './dibujo-colores';
+import { mayoria } from './filters';
+import { asignar } from './quantize';
+import { mulberry32, SEMILLA } from './rng';
 import { trazarContornos } from './contours';
-import { lineasDelDibujo, opacidadDeLineas, paletaSugerida, regionesEntreLineas } from './dibujo';
+import {
+  cerrarHuecos,
+  lineasDelDibujo,
+  opacidadDeLineas,
+  paletaSugerida,
+  regionesEntreLineas,
+} from './dibujo';
 import { transformadaDistancia } from './distance';
 import { calcularEtiquetas } from './labels';
 import { numerarConTope } from './numeracion';
@@ -13,6 +25,12 @@ import { quitarTrazos } from './tinta';
 /** Lado mayor con el que se procesa un dibujo: más alto que el de una foto para no cortar las líneas finas. */
 export const LADO_DIBUJO = 1200;
 const RADIO_DELGADA = 1.6;
+/** Los huecos entre líneas de hasta 2 × este radio (px de trabajo) se cierran. */
+const RADIO_CIERRE = 2;
+/** Con guía de colores, zonas a menos de esta diferencia (ΔE2000) llevan el mismo color. */
+const UMBRAL_GUIA = 9;
+/** Tono del fondo de los dibujos sin guía: crema suave. */
+const COLOR_FONDO: RGB = [246, 238, 222];
 /** Variantes de claridad por familia de tono (ver `paletaSugerida`). */
 const VARIANTES = 3;
 
@@ -34,6 +52,8 @@ export function procesarDibujo(
   opciones: OpcionesProceso,
   alProgreso: (etapa: Etapa) => void,
   topeColores = Infinity,
+  /** versión coloreada del mismo dibujo, alineada y del mismo tamaño (RGBA), o null */
+  guia: Uint8ClampedArray | null = null,
 ): LaminaSinVersion {
   const n = W * H;
   // Los parámetros de dificultad están pensados para `params.lado`: se escalan a esta resolución.
@@ -41,12 +61,21 @@ export function procesarDibujo(
   const areaMin = Math.max(4, Math.round(params.areaMin * s * s));
 
   alProgreso('separando');
-  const lineas = lineasDelDibujo(lab.L, n);
-  let etiqueta = quitarTrazos(regionesEntreLineas(lineas, W, H), lineas, W, H);
+  const lineas = cerrarHuecos(lineasDelDibujo(lab.L, n), W, H, RADIO_CIERRE);
+  let regiones = regionesEntreLineas(lineas, W, H);
+  // Con guía de colores, una región también se separa donde la guía cambia de color: así un
+  // dibujo de líneas abiertas (pétalos que no cierran) igual queda en zonas con sentido.
+  if (guia) regiones = cortarPorColorGuia(regiones, guia, W, H, params);
+  let etiqueta = quitarTrazos(regiones, lineas, W, H);
   const pequena = (area: number): boolean => area < areaMin;
   const delgada = (area: number, radio: number): boolean => radio < RADIO_DELGADA * s && area < areaMin * 5;
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 12);
   etiqueta = fusionar(etiqueta, W, H, delgada, true, 4);
+  if (guia) {
+    // Franjas angostas a lo largo de las líneas: la guía puede estar corrida unos píxeles.
+    const franja = (area: number, radio: number): boolean => radio < 3 * s && area < areaMin * 8;
+    etiqueta = fusionar(etiqueta, W, H, franja, true, 3);
+  }
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 6);
 
   alProgreso('numerando');
@@ -59,10 +88,32 @@ export function procesarDibujo(
   for (let p = 0; p < n; p++) areaDeZona[zona[p]]++;
 
   // Partes de la imagen: siempre se calculan para repartir los tonos; para numerar solo con `porBloques`.
-  const partes = calcularBloques(lab, zona, R, W, H, params.bloques);
-  const familias = Math.max(3, Math.round(params.numerosPorBloque / 2));
-  const colorBruto = colorPorParte(partes.bloqueDeZona, areaDeZona, familias);
-  const base = ordenarPaleta(paletaSugerida(familias));
+  // Con guía de colores, las partes siguen los colores de la guía; si no, solo la posición.
+  const partes = calcularBloques(guia ? rgbaALab(guia, n) : lab, zona, R, W, H, params.bloques);
+  let colorBruto: Int32Array;
+  let base: { paleta: RGB[]; remap: Int32Array };
+  if (guia) {
+    // Los colores que eligió el ilustrador para cada zona.
+    const g = coloresDesdeGuia(guia, zona, dist, lineas, R, areaDeZona, UMBRAL_GUIA);
+    colorBruto = g.colorDeZona;
+    base = { paleta: g.paleta, remap: g.remap };
+  } else {
+    const familias = Math.max(3, Math.round(params.numerosPorBloque / 2));
+    colorBruto = colorPorParte(partes.bloqueDeZona, areaDeZona, familias);
+    const sugerida = paletaSugerida(familias);
+    // El fondo va en un tono suave, no en un color fuerte de la paleta.
+    const FONDO = sugerida.length;
+    sugerida.push(COLOR_FONDO);
+    const fondo = zonasDeFondo(zona, areaDeZona, W, H);
+    for (let z = 0; z < R; z++) if (fondo[z]) colorBruto[z] = FONDO;
+    // Dibujo simétrico: las zonas que se corresponden en espejo (ojos, alas) van del mismo color.
+    const eje = ejeDeSimetria(lineas, W, H);
+    if (eje >= 0) {
+      const pareja = parejasEnEspejo(zona, etiquetas.x, etiquetas.y, areaDeZona, W, eje);
+      for (let z = 0; z < R; z++) if (pareja[z] > z && !fondo[z]) colorBruto[pareja[z]] = colorBruto[z];
+    }
+    base = ordenarPaleta(sugerida);
+  }
   const numeracion = numerarConTope(
     base.paleta,
     base.remap,
@@ -127,4 +178,28 @@ function ordenarPaleta(colores: RGB[]): { paleta: RGB[]; remap: Int32Array } {
   const remap = new Int32Array(colores.length);
   orden.forEach((c, i) => (remap[c] = i));
   return { paleta: orden.map((c) => colores[c]), remap };
+}
+
+/**
+ * Corta cada región entre líneas según los colores de la guía: colores automáticos de la guía
+ * (con el umbral de la dificultad), dos pasadas de mayoría para quitar el grano del papel, y la
+ * etiqueta nueva es (región, color). Las líneas siguen en -1.
+ */
+function cortarPorColorGuia(
+  regiones: Int32Array,
+  guia: Uint8ClampedArray,
+  W: number,
+  H: number,
+  params: ParametrosDificultad,
+): Int32Array {
+  const n = W * H;
+  const lab = rgbaALab(guia, n);
+  const centros = coloresAutomaticos(lab, n, params, mulberry32(SEMILLA + 2));
+  const K = centros.cL.length;
+  let color = asignar(lab, n, centros);
+  color = mayoria(color, W, H, K);
+  color = mayoria(color, W, H, K);
+  const out = new Int32Array(n);
+  for (let p = 0; p < n; p++) out[p] = regiones[p] < 0 ? -1 : regiones[p] * K + color[p];
+  return out;
 }
