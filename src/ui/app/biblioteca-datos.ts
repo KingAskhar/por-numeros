@@ -5,7 +5,7 @@ export interface ObraBiblioteca {
   titulo: string;
   autor: string;
   fecha: string;
-  categoria: 'japoneses' | 'naturaleza' | 'pinturas' | 'fantasia';
+  categoria: 'colorear' | 'japoneses' | 'naturaleza' | 'pinturas' | 'fantasia';
   fuente: string;
   licencia: string;
   ancho: number;
@@ -13,6 +13,7 @@ export interface ObraBiblioteca {
 }
 
 export const CATEGORIAS: { id: ObraBiblioteca['categoria']; nombre: string }[] = [
+  { id: 'colorear', nombre: 'Para colorear' },
   { id: 'fantasia', nombre: 'Fantasía y mitología' },
   { id: 'japoneses', nombre: 'Grabados japoneses' },
   { id: 'naturaleza', nombre: 'Naturaleza' },

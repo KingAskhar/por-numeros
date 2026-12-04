@@ -154,10 +154,10 @@ Pasos, en este orden:
 2. Suavizado con filtro bilateral (preserva bordes), con el radio que indica la dificultad.
 3. Convertir a CIELAB.
 4. Colores automáticos (`autocolor.ts`): k-means++ con 240 tonos sobre una muestra de 24 000 píxeles; luego se unen de a pares los más parecidos mientras su ΔE2000 sea menor al umbral (promedio ponderado por superficie) y se absorben los colores con menos superficie que la fracción mínima. Asignar todos los píxeles al centro más cercano.
-   4b. Líneas del dibujo (`tinta.ts`, opción `lineasImpresas`, por defecto activa): los píxeles con L* < 32 que forman trazos delgados (radio ≤ 2,2 px) no son zonas; toman la etiqueta del vecino más cercano y se dibujan encima como líneas impresas.
+   4b. Líneas del dibujo (`tinta.ts`, opción `lineasImpresas`, por defecto activa): los píxeles con L* < 32 que forman trazos delgados (radio ≤ 2,2 px) no son zonas; toman la etiqueta del vecino más cercano. En las fotos ya no se imprimen encima (v10: a la resolución de trabajo se veían gruesas y pixeladas); sí en dibujos e ilustraciones.
 5. Dos pasadas de filtro de mayoría 3×3 (cambia el píxel si un color tiene ≥ 5 de 9).
 6. Fusión de zonas pequeñas: componentes conexas con vecindad 4; cada zona con área menor al mínimo toma el color del vecino más grande con el que comparte más borde. Repetir hasta 12 veces o hasta que no haya cambios.
-7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo (hasta 4 pasadas), y de halos de borde: radio < 2.6 y área < 3 × mínimo (hasta 3 pasadas). Luego repetir el paso 6.
+7. Fusión de zonas delgadas: radio máximo < 1.6 y área < 5 × mínimo (hasta 4 pasadas), de halos de borde: radio < 2.6 y área < 3 × mínimo (hasta 3 pasadas), y de tiras y zonas sin lugar para el número (v10): radio < 2,2, o radio < 5 y área > 8·π·radio² (hasta 4 pasadas). Luego repetir el paso 6.
 8. Componentes finales, transformada de distancia, y la etiqueta de cada zona en su punto más interior (polo de inaccesibilidad aproximado).
 9. Paleta: color promedio RGB de cada grupo, ordenada por luminancia, eliminando colores sin píxeles.
 
@@ -173,6 +173,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 - La lámina se dibuja en un canvas de `W*K × H*K`, con `K = clamp(floor(1920 / max(W, H)), 2, 4)`.
 - Zona sin pintar: blanco. Zona sin pintar del color seleccionado: gris `#CED5E1`. Zona pintada: color de paleta o, con `revelarOriginal`, los píxeles de la imagen original escalada a `W*K × H*K`.
+- Bordes (`contours.ts`, v10): cada cadena pasa dos veces por un promedio móvil de radio 3 (quita la escalera de píxeles), después Douglas-Peucker (0,6 px) y Chaikin (2 iteraciones); el marco de la imagen queda recto.
 - Un solo estilo de línea, como en un libro para colorear (`render/lineas.ts`): entre zonas de números distintos, gris oscuro `#3A4150` de 1,1 px; entre piezas del mismo número (cortes de zonas grandes), suave `#E3E6EC` de 0,6 px. Sin línea entre dos zonas pintadas. Las líneas del dibujo de las fotos se redibujan parejas (`lineasParejas`) y sin motas sueltas.
 - Números: `#454D5E`, tamaño `radio * K * (1.25 si un dígito, 0.95 si dos)`, limitado entre `0.9K` y `6K`.
 - Redibujar solo lo necesario: al pintar una zona, repintar su caja delimitadora (guardar `bbox` por zona en `labels.ts`) en lugar de todo el canvas.
@@ -248,7 +249,8 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 
 9. ✅ Notas del usuario del 3 de diciembre de 2026: sin botón «Ver resultado» ni «Imagen terminada» en Descargar mientras se pinta (el final es sorpresa); el panel de fin sube suave mientras la imagen se reencuadra con transición, y la repetición empieza desvaneciendo la imagen terminada hacia la lámina en blanco; en la repetición cada zona aparece con un desvanecido (450 ms), sin saltar de golpe.
 10. ✅ Modo ilustración (Fase A0 del plan, 3 de diciembre de 2026, pipeline v8): anime, caricaturas y colores planos sin tiras pegadas a las líneas, sin cortes en polígonos y con líneas parejas.
-11. ✅ Fases A1 + A5 (3 de diciembre de 2026, pipeline v9): fotos con zonas grandes cortadas por la luz y un solo estilo de línea. Además, pedido del usuario: sin sonidos mientras se pinta (solo la melodía final) y obras de la biblioteca mostradas en blanco y negro.
+11. ✅ Fotos más limpias (3 de diciembre de 2026, pipeline v10, pedido del usuario tras ver las líneas irregulares en el teléfono): sin líneas impresas pixeladas, sin tiras ni zonas donde no cabe el número, y bordes curvos sin escalones. Biblioteca con categoría «Para colorear»: 18 páginas de álbumes de Jean Matet (1920–1925, Wikimedia Commons, dominio público), recortadas y limpiadas a blanco y negro; el dibujo del día sale de ahí.
+12. ✅ Fases A1 + A5 (3 de diciembre de 2026, pipeline v9): fotos con zonas grandes cortadas por la luz y un solo estilo de línea. Además, pedido del usuario: sin sonidos mientras se pinta (solo la melodía final) y obras de la biblioteca mostradas en blanco y negro.
 
 Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: ✅ v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; ✅ A0 modo ilustración, ✅ A1 sin cortes en polígonos, ✅ A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 

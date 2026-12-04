@@ -153,7 +153,9 @@ Aplicado el 3 de diciembre de 2026 (v9): `areaMax` ×3,5 y cortes por k-means so
 - Los cortes que queden se dibujan con el peso de línea «suave» (ya existe) para que no parezcan
   fronteras.
 
-### A2. Segmentar por regiones, no por píxeles (quita las tiras finas)
+### A2. Segmentar por regiones, no por píxeles (quita las tiras finas) — en parte
+
+Aplicado el 3 de diciembre de 2026 (v10) en versión simple: fusión de tiras (radio < 5 y área > 8·π·radio²) en la cadena de fusiones. El grafo de regiones con costo sigue pendiente si hace falta.
 
 Agregar un paso de **fusión por grafo de regiones** después de `componentes()`:
 
@@ -169,7 +171,9 @@ Agregar un paso de **fusión por grafo de regiones** después de `componentes()`
 Esto reemplaza en buena parte la cadena actual de fusiones (pequeñas → delgadas → halos →
 pequeñas) por un solo criterio coherente. Mantener la cadena actual como red de seguridad al final.
 
-### A3. Bordes suaves y curvos (`contours.ts`)
+### A3. Bordes suaves y curvos (`contours.ts`) — ✅ hecho
+
+Aplicado el 3 de diciembre de 2026 (v10): promedio móvil (radio 3, dos pasadas) antes de Douglas-Peucker (0,6) y Chaikin.
 
 - Antes de trazar, **suavizar el mapa de etiquetas**: filtro de mayoría con ventana más grande
   (5×5) o «suavizado de bordes por votación» 2–3 pasadas, solo en píxeles de borde.
@@ -180,7 +184,9 @@ pequeñas) por un solo criterio coherente. Mantener la cadena actual como red de
 - Subir la resolución de trabajo de las fotos (p. ej. 800–1000 px en fácil/media) da bordes
   menos escalonados; vigilar el objetivo de < 3 s.
 
-### A4. Área mínima en función de lo que se ve, no de los píxeles de trabajo
+### A4. Área mínima en función de lo que se ve, no de los píxeles de trabajo — en parte
+
+Aplicado el 3 de diciembre de 2026 (v10): toda zona con radio interior < 2,2 px de trabajo se une a su vecina.
 
 - Expresar el área mínima como fracción del área de la imagen (o en mm² de pantalla al zoom de
   ajuste) y exigir además un **radio interior mínimo** (con la transformada de distancia, que ya

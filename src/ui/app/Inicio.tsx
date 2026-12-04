@@ -77,7 +77,11 @@ export function Inicio(props: { vista: VistaInicio; alEliminado: (id: string) =>
     void presentacionTerminada.then(() => setGuiaLista(true));
   }, []);
   useEffect(() => {
-    void cargarBiblioteca().then((obras) => setDelDia(dibujoDelDia(obras, new Date())));
+    void cargarBiblioteca().then((obras) => {
+      // El dibujo del día sale de las páginas para colorear, si las hay.
+      const paraColorear = obras.filter((o) => o.categoria === 'colorear');
+      setDelDia(dibujoDelDia(paraColorear.length ? paraColorear : obras, new Date()));
+    });
   }, []);
 
   const cargar = (): void => {

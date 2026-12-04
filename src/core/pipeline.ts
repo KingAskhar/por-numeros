@@ -6,7 +6,6 @@ import { esDibujoParaColorear } from './dibujo';
 import { dividirZonasGrandes } from './dividir';
 import { bilateral, mayoria } from './filters';
 import { coloresPlanos, esPlana } from './ilustracion';
-import { lineasParejas } from './ilustracion-bordes';
 import { LADO_DIBUJO, procesarDibujo } from './lamina-dibujo';
 import { procesarIlustracion } from './lamina-ilustracion';
 import { calcularPaleta } from './paleta';
@@ -28,8 +27,10 @@ import { mulberry32, SEMILLA } from './rng';
  * v8 → modo ilustración: colores planos, sin tiras de borde, sin cortes y líneas parejas
  *      (las fotos no cambian).
  * v9 → fotos: zonas grandes cortadas por la luz (no en polígonos) y líneas del dibujo parejas.
+ * v10 → fotos sin tiras ni zonas donde no cabe el número, sin líneas impresas; bordes suavizados
+ *       con promedio móvil en todos los modos.
  */
-export const VERSION_PIPELINE = 9;
+export const VERSION_PIPELINE = 10;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -101,6 +102,14 @@ const RADIO_DELGADA = 1.6;
  */
 const RADIO_HALO = 2.6;
 const AREA_HALO = 3;
+/** Una zona donde no cabe un círculo de este radio no deja leer su número: se une a su vecina. */
+const RADIO_NUMERO = 2.2;
+/**
+ * Tiras: zonas angostas (radio interior < RADIO_TIRA) y largas (área mayor que ALARGADA veces la
+ * de un círculo de su radio), como las franjas que deja un degradado. Se unen a su vecina.
+ */
+const RADIO_TIRA = 5;
+const ALARGADA = 8;
 
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
@@ -190,6 +199,9 @@ export function procesar(
   const halo = (area: number, radio: number): boolean => radio < RADIO_HALO && area < areaMin * AREA_HALO;
   etiqueta = fusionar(etiqueta, W, H, delgada, true, 4);
   etiqueta = fusionar(etiqueta, W, H, halo, true, 3);
+  const tiraOMinima = (area: number, radio: number): boolean =>
+    radio < RADIO_NUMERO || (radio < RADIO_TIRA && area > ALARGADA * Math.PI * radio * radio);
+  etiqueta = fusionar(etiqueta, W, H, tiraOMinima, true, 4);
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 6);
 
   const cc = componentes(etiqueta, W, H);
@@ -211,8 +223,10 @@ export function procesar(
     H,
     lab,
     base,
-    // Las líneas del dibujo de la foto se redibujan parejas, como en un libro para colorear.
-    tinta.fraccion > 0 ? lineasParejas(tinta.opacidad, W, H) : tinta.opacidad,
+    // En las fotos no se imprimen las líneas del dibujo: a la resolución de trabajo se ven
+    // gruesas y pixeladas al acercar. Los trazos siguen fuera de las zonas y los bordes de las
+    // zonas (vectoriales) ya marcan la forma.
+    new Uint8Array(n),
     params,
     opciones,
     alProgreso,

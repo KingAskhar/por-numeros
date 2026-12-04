@@ -4,7 +4,7 @@ import { CATEGORIAS, cargarBiblioteca, type ObraBiblioteca, urlBiblioteca } from
 /** Biblioteca de obras de dominio público, por categorías, con sus créditos. */
 export function Biblioteca() {
   const [obras, setObras] = useState<ObraBiblioteca[] | null>(null);
-  const [categoria, setCategoria] = useState<ObraBiblioteca['categoria']>('fantasia');
+  const [categoria, setCategoria] = useState<ObraBiblioteca['categoria']>('colorear');
 
   useEffect(() => {
     void cargarBiblioteca().then(setObras);

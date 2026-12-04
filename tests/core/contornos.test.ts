@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { douglasPeucker, trazarContornos } from '../../src/core/contours';
+import { douglasPeucker, promedioMovil, trazarContornos } from '../../src/core/contours';
 import { componentes } from '../../src/core/regions';
 import type { Contornos } from '../../src/types';
 
-const EXACTO = { tolerancia: 0, iteracionesChaikin: 0 };
+const EXACTO = { tolerancia: 0, iteracionesChaikin: 0, promedio: 0 };
 
 /** Puntos de un anillo como lista de pares, resolviendo cadenas invertidas. */
 function anillos(c: Contornos, z: number): number[][] {
@@ -98,5 +98,22 @@ describe('contornos', () => {
 
   test('Douglas-Peucker quita puntos colineales', () => {
     expect(douglasPeucker([0, 0, 1, 0, 2, 0, 3, 0, 3, 1], 0)).toEqual([0, 0, 3, 0, 3, 1]);
+  });
+});
+
+describe('bordes sin escalones', () => {
+  test('una diagonal en escalera queda casi recta después del promedio móvil', () => {
+    // Escalera de 1 px: (0,0) (1,0) (1,1) (2,1) (2,2)…
+    const p: number[] = [];
+    for (let i = 0; i < 12; i++) p.push(i, i, i + 1, i);
+    p.push(12, 12);
+    const q = promedioMovil(promedioMovil(p, false, 3), false, 3);
+    // Lejos de los extremos, los puntos quedan a menos de 0,3 px de la recta y = x - 0,5.
+    for (let k = 8; k < q.length / 2 - 8; k++) {
+      expect(Math.abs(q[k * 2 + 1] - (q[k * 2] - 0.5))).toBeLessThan(0.3);
+    }
+    // Los extremos no se mueven.
+    expect([q[0], q[1]]).toEqual([0, 0]);
+    expect([q[q.length - 2], q[q.length - 1]]).toEqual([12, 12]);
   });
 });

@@ -6,9 +6,9 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.7.0** (Releases de GitHub): fotos con zonas cortadas por la luz y un solo estilo de línea (procesador v9), sin sonidos al pintar y biblioteca en blanco y negro.
+- Última versión publicada para Android: **v0.8.0** (Releases de GitHub): fotos más limpias (procesador v10: sin líneas pixeladas, sin tiras, bordes curvos) y la categoría «Para colorear» con 18 páginas de Jean Matet (`scripts/preparar-biblioteca.mjs` las prepara).
 - Todo lo que está en `main` compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
-- En el equipo del trabajo faltan los navegadores de Playwright (`npx playwright install chromium`).
+- En Windows, si PowerShell bloquea `npx`, usar `npx.cmd` y `npm.cmd`.
 
 ## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
 
@@ -42,6 +42,7 @@ Notas:
 - Sin avisos ni movimientos de cámara automáticos.
 - Solo la lupa como ayuda, 2 por dibujo.
 - Sin sonidos mientras se pinta (solo la melodía al terminar).
-- Biblioteca en blanco y negro; prefiere que sus imágenes sean dibujos de líneas en blanco y negro, como en las apps de colorear (buscar dibujos de dominio público y preguntar antes de descargar).
+- Biblioteca en blanco y negro, con dibujos de líneas como en las apps de colorear (✅ 18 páginas de Jean Matet; se pueden sumar más álbumes de Matet de 1920–1925: Aux champs, Jeux d'enfants, En vacances… preguntar antes de descargar).
+- Los colores con sentido para los dibujos (Fase B/C) quedan a criterio de Claude; los álbumes de Matet traen la misma página coloreada por el ilustrador, que podría dar esos colores.
 - Al terminar: preguntar antes de la repetición (15 s); menú de fin abajo de la imagen, nunca encima.
 - Explicar opciones en lenguaje simple, no técnico.

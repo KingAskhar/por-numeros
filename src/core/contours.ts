@@ -5,9 +5,17 @@ export interface OpcionesContorno {
   tolerancia: number;
   /** iteraciones de suavizado de Chaikin (0 = sin suavizar) */
   iteracionesChaikin: number;
+  /** radio (en puntos) del promedio móvil que borra los escalones de píxel (0 = sin promedio) */
+  promedio: number;
 }
 
-export const CONTORNO_POR_DEFECTO: OpcionesContorno = { tolerancia: 0.75, iteracionesChaikin: 2 };
+export const CONTORNO_POR_DEFECTO: OpcionesContorno = {
+  tolerancia: 0.6,
+  iteracionesChaikin: 2,
+  promedio: 3,
+};
+/** Pasadas del promedio móvil sobre cada cadena. */
+const PASADAS_PROMEDIO = 2;
 
 /**
  * Traza los bordes entre zonas como cadenas vectoriales compartidas.
@@ -105,7 +113,7 @@ export function trazarContornos(
     const final = procesarCadena(
       crudo,
       cerrada,
-      a < 0 || b < 0 ? { ...opciones, iteracionesChaikin: 0 } : opciones,
+      a < 0 || b < 0 ? { ...opciones, iteracionesChaikin: 0, promedio: 0 } : opciones,
     );
     inicio.push(puntos.length / 2);
     for (let i = 0; i < final.length; i++) puntos.push(final[i]);
@@ -217,7 +225,10 @@ function armarAnillos(
 
 /** Simplifica (Douglas-Peucker) y suaviza (Chaikin) una cadena con extremos fijos. */
 function procesarCadena(crudo: number[], cerrada: boolean, opciones: OpcionesContorno): number[] {
-  let p = douglasPeucker(crudo, opciones.tolerancia);
+  let q = crudo;
+  for (let i = 0; i < (opciones.promedio > 0 ? PASADAS_PROMEDIO : 0); i++)
+    q = promedioMovil(q, cerrada, opciones.promedio);
+  let p = douglasPeucker(q, opciones.tolerancia);
   for (let i = 0; i < opciones.iteracionesChaikin; i++) p = cerrada ? chaikinCerrado(p) : chaikinAbierto(p);
   return p;
 }
@@ -301,5 +312,33 @@ function chaikinCerrado(p: number[]): number[] {
     out.push(x0 + t * dx, y0 + t * dy, x0 + (1 - t) * dx, y0 + (1 - t) * dy);
   }
   out.push(out[0], out[1]);
+  return out;
+}
+
+/**
+ * Promedio móvil de los puntos de una cadena: convierte la escalera de los bordes de píxel en
+ * una curva. Los extremos de una cadena abierta quedan fijos (los comparte con otras) y la
+ * ventana se acorta cerca de ellos; un lazo cerrado se promedia dando la vuelta.
+ */
+export function promedioMovil(p: number[], cerrada: boolean, radio: number): number[] {
+  const n = cerrada ? p.length / 2 - 1 : p.length / 2;
+  if (n < 3) return p.slice();
+  const out = new Array<number>(p.length);
+  for (let i = 0; i < n; i++) {
+    const r = cerrada ? radio : Math.min(radio, i, n - 1 - i);
+    let sx = 0;
+    let sy = 0;
+    for (let k = -r; k <= r; k++) {
+      const j = cerrada ? (((i + k) % n) + n) % n : i + k;
+      sx += p[j * 2];
+      sy += p[j * 2 + 1];
+    }
+    out[i * 2] = sx / (2 * r + 1);
+    out[i * 2 + 1] = sy / (2 * r + 1);
+  }
+  if (cerrada) {
+    out[n * 2] = out[0];
+    out[n * 2 + 1] = out[1];
+  }
   return out;
 }
