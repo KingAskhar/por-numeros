@@ -39,13 +39,16 @@ El usuario eligió probar **solo Gemini** (gratis; Claude es de pago). Cómo seg
    y apagados); un color natural puede verse bien y quedar lejos del de Matet.
 4. Mostrar los resultados al usuario y decidir con él antes de implementar los pasos 2 y 3.
 
-Resultados parciales en el trabajo (parecido = % del área con ΔE2000 < 20 contra el ilustrador):
+Resultados en el trabajo (parecido = % del área con ΔE2000 < 20 contra el ilustrador):
 
 | Dibujo  | Colores actuales | gemini-3.8-flash | gemini-3.5-flash-lite |
 | ------- | ---------------- | ---------------- | --------------------- |
 | Rosa    | 6 %              | 0 % (133 s)      | 1 % (2,5 s)           |
 | Gallo   | 64 %             | 33 % (94 s)      | 35 % (3,2 s)          |
 | Jirafas | 86 %             | falló (503)      | 7 % (4,0 s)           |
+| Caballo | 51 %             | 17 % (63 s)      | 31 % (4,4 s)          |
+| Ronda   | 45 %             | 50 % (112 s)     | 65 % (4,5 s)          |
+| Pájaros | 86 %             | 90 % (41 s)      | 4 % (7,4 s)           |
 
 - `gemini-3.8-flash` estuvo casi siempre saturado (503 «high demand») y tardó 1,5–3 min; el liviano
   `gemini-3.5-flash-lite` respondió en 2–4 s, lo único usable en la app. Hay que pedir el color en
@@ -53,7 +56,11 @@ Resultados parciales en el trabajo (parecido = % del área con ΔE2000 < 20 cont
 - **La rosa (`matet-fleurs-03`) no sirve para comparar**: sus líneas no cierran y la app junta
   rosa, hojas y fondo en una sola zona gigante (37 zonas). Es un problema aparte de la app: sin
   guía, los dibujos de líneas abiertas quedan con zonas enormes.
-- Faltan el caballo, la ronda y los pájaros, y revisar las vistas a ojo.
+- **A ojo, el número engaña**: en el caballo, Gemini liviano da cabeza beige, crin café, collar
+  rojo y cielo celeste (tiene sentido) y aun así «pierde» contra los colores actuales (cabeza
+  lila, mejillas celestes), porque Matet usa tonos oliva y apagados. Errores vistos: el margen de
+  abajo en gris oscuro y algunas zonas grises sin sentido. Falta revisar a ojo las demás vistas
+  (hay que repetir la prueba: las imágenes del trabajo quedaron en una carpeta temporal).
 
 ## Esperando decisión del usuario
 
