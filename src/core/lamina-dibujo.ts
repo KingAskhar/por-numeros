@@ -235,13 +235,9 @@ function ordenarPaleta(colores: RGB[]): { paleta: RGB[]; remap: Int32Array } {
 
 /** Cerca de las líneas del dibujo, el color de la guía no cuenta (px de trabajo a `LADO_DIBUJO`). */
 const BANDA_GUIA = 3;
-/** Un pedazo cuyo borde es línea en más de esta fracción está encerrado entre líneas: no es tira. */
-const LINEA_DOS_LADOS = 0.7;
-const DIR_X = [1, -1, 0, 0, 1, 1, -1, -1];
-const DIR_Y = [0, 0, 1, -1, 1, -1, 1, -1];
-/** Un pedazo de color de la guía que está entero a menos de este múltiplo de la banda es una tira. */
+/** Hasta este múltiplo de la banda tampoco cuenta la tinta negra de la guía (L* menor a `L_TINTA_GUIA`). */
 const TIRA_GUIA = 3;
-/** Cerca de las líneas (a menos de una tira) tampoco cuenta la tinta negra de la guía (L* menor a este valor). */
+/** Negro de la guía: L* menor a este valor. */
 const L_TINTA_GUIA = 40;
 
 /**
@@ -251,9 +247,9 @@ const L_TINTA_GUIA = 40;
  *
  * La guía tiene sus propias líneas negras, corridas unos píxeles de las del dibujo: junto a cada
  * línea (y algo más lejos si la guía es negra allí), su color no se usa: se rellena desde el resto
- * de la misma región (si la región entera es dudosa, se queda como está). Lo mismo con las
- * tiras de color corridas (`marcarTiras`). Si no, quedaban tiras oscuras pegadas a las líneas
- * («doble línea») y manchas al pintar.
+ * de la misma región (si la región entera es dudosa, se queda como está). Si no, quedaban tiras
+ * oscuras pegadas a las líneas («doble línea»). Las partes angostas (patas, cuellos) conservan
+ * su propio color: desde v14 ya no se las trata como tiras corridas de la guía.
  */
 function cortarPorColorGuia(
   regiones: Int32Array,
@@ -279,7 +275,6 @@ function cortarPorColorGuia(
     if (regiones[p] < 0 || manchas[p]) continue; // en las manchas, el negro de la guía es su color
     dudoso[p] = cerca[p] <= banda || (cerca[p] <= tira && lab.L[p] < L_TINTA_GUIA) ? 1 : 0;
   }
-  marcarTiras(regiones, color, fuenteSegura(regiones, dudoso, W), cerca, tira, K, manchas, dudoso, W, H);
   const fuente = fuenteSegura(regiones, dudoso, W);
   const out = new Int32Array(n);
   const limpia = new Uint8ClampedArray(guia);
@@ -289,128 +284,71 @@ function cortarPorColorGuia(
     out[p] = regiones[p] < 0 ? -1 : regiones[p] * K + (manchas[p] ? 0 : color[f]);
     if (f !== p) limpia.set(guia.subarray(f * 4, f * 4 + 4), p * 4);
   }
-  colorDominanteEnManchas(regiones, manchas, color, K, guia, limpia);
+  colorClaroEnManchas(regiones, manchas, lab.L, guia, limpia);
   return { regiones: out, guia: limpia };
 }
 
 /**
- * Cada mancha lleva en `limpia` un solo color: el más frecuente de la guía en su interior (negro
- * donde el ilustrador la dejó negra, marrón en las manchas de la jirafa). El promedio mezclaba la
- * tinta con el color de al lado y quedaban manchas de color barro. Modifica `limpia`.
+ * Cada mancha lleva en `limpia` un solo color: el promedio de la mitad más clara de la guía en su
+ * interior. En una mancha rayada (el cuerpo del avestruz) el ilustrador pintó un marrón sobre el
+ * que quedan las rayas negras: el promedio de todo daba casi negro y el color más frecuente, el
+ * negro de las rayas. En una mancha negra de verdad la mitad más clara también es negra.
+ * Modifica `limpia`.
  */
-function colorDominanteEnManchas(
+function colorClaroEnManchas(
   regiones: Int32Array,
   manchas: Uint8Array,
-  color: Int32Array,
-  K: number,
+  L: Float32Array,
   guia: Uint8ClampedArray,
   limpia: Uint8ClampedArray,
 ): void {
   const n = regiones.length;
-  const cuenta = new Map<number, Int32Array>();
+  // Histograma de L* (enteros 0..100) por mancha, para hallar su mediana.
+  const hist = new Map<number, Int32Array>();
   for (let p = 0; p < n; p++) {
     if (!manchas[p] || regiones[p] < 0) continue;
-    let c = cuenta.get(regiones[p]);
-    if (!c) {
-      c = new Int32Array(K);
-      cuenta.set(regiones[p], c);
+    let h = hist.get(regiones[p]);
+    if (!h) {
+      h = new Int32Array(102);
+      hist.set(regiones[p], h);
     }
-    c[color[p]]++;
+    h[nivelL(L[p])]++;
+    h[101]++;
   }
-  // Por mancha, el primer píxel con el color más frecuente: su RGB pinta toda la mancha.
-  const muestra = new Map<number, number>();
+  const mediana = new Map<number, number>();
+  for (const [r, h] of hist) {
+    let acum = 0;
+    let m = 0;
+    while (m < 100 && (acum += h[m]) * 2 < h[101]) m++;
+    mediana.set(r, m);
+  }
+  const suma = new Map<number, Float64Array>();
   for (let p = 0; p < n; p++) {
-    const c = manchas[p] && regiones[p] >= 0 ? cuenta.get(regiones[p]) : undefined;
-    if (!c || muestra.has(regiones[p])) continue;
-    let mejor = 0;
-    for (let k = 1; k < K; k++) if (c[k] > c[mejor]) mejor = k;
-    if (color[p] === mejor) muestra.set(regiones[p], p);
+    if (!manchas[p] || regiones[p] < 0) continue;
+    const r = regiones[p];
+    if (nivelL(L[p]) < (mediana.get(r) ?? 0)) continue;
+    let sm = suma.get(r);
+    if (!sm) {
+      sm = new Float64Array(4);
+      suma.set(r, sm);
+    }
+    sm[0] += guia[p * 4];
+    sm[1] += guia[p * 4 + 1];
+    sm[2] += guia[p * 4 + 2];
+    sm[3]++;
   }
   for (let p = 0; p < n; p++) {
-    const q = manchas[p] && regiones[p] >= 0 ? muestra.get(regiones[p]) : undefined;
-    if (q !== undefined) limpia.set(guia.subarray(q * 4, q * 4 + 4), p * 4);
+    const sm = manchas[p] && regiones[p] >= 0 ? suma.get(regiones[p]) : undefined;
+    if (!sm || !sm[3]) continue;
+    limpia[p * 4] = sm[0] / sm[3];
+    limpia[p * 4 + 1] = sm[1] / sm[3];
+    limpia[p * 4 + 2] = sm[2] / sm[3];
+    limpia[p * 4 + 3] = 255;
   }
 }
 
-/**
- * Tiras: pedazos de un color de la guía que están enteros a menos de `tira` de una línea y cuyo
- * color es el de la región del otro lado, o que tocan línea de un solo lado (la guía corrida más
- * que la banda). Se marcan `dudoso`, salvo que la región no tenga otro pedazo
- * seguro (una región angosta entre dos líneas conserva su color). Modifica `dudoso`.
- */
-function marcarTiras(
-  regiones: Int32Array,
-  color: Int32Array,
-  fuente: Int32Array,
-  cerca: Uint8Array,
-  tira: number,
-  K: number,
-  manchas: Uint8Array,
-  dudoso: Uint8Array,
-  W: number,
-  H: number,
-): void {
-  const n = W * H;
-  const etiqueta = new Int32Array(n);
-  for (let p = 0; p < n; p++) etiqueta[p] = regiones[p] < 0 ? -1 : regiones[p] * K + color[fuente[p]];
-  const cc = componentes(etiqueta, W, H);
-  const lejos = new Uint8Array(cc.total);
-  for (let p = 0; p < n; p++) if (cerca[p] > tira) lejos[cc.zona[p]] = 1;
-  // Solo es tira si su color se derramó desde el otro lado de la línea: a `2 × tira` en alguna
-  // dirección hay el mismo color, lejos de las líneas, en otra región.
-  const votos = new Int32Array(cc.total);
-  const salto = 2 * tira;
-  for (let p = 0; p < n; p++) {
-    const c = cc.zona[p];
-    if (regiones[p] < 0 || lejos[c]) continue;
-    const x = p % W;
-    const y = (p - x) / W;
-    for (let v = 0; v < 8; v++) {
-      const xx = x + DIR_X[v] * salto;
-      const yy = y + DIR_Y[v] * salto;
-      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
-      const q = yy * W + xx;
-      if (
-        regiones[q] >= 0 &&
-        regiones[q] !== regiones[p] &&
-        etiqueta[q] % K === etiqueta[p] % K &&
-        lejos[cc.zona[q]]
-      ) {
-        votos[c]++;
-        break;
-      }
-    }
-  }
-  // O si toca línea solo de un lado: una franja entre dos líneas (un ala angosta) es dibujo.
-  const borde = new Int32Array(cc.total);
-  const conLinea = new Int32Array(cc.total);
-  for (let p = 0; p < n; p++) {
-    if (regiones[p] < 0) continue;
-    const c = cc.zona[p];
-    const x = p % W;
-    for (let v = 0; v < 4; v++) {
-      if ((v === 0 && x === 0) || (v === 1 && x === W - 1)) continue;
-      const q = v === 0 ? p - 1 : v === 1 ? p + 1 : v === 2 ? p - W : p + W;
-      if (q < 0 || q >= n || cc.zona[q] === c) continue;
-      borde[c]++;
-      if (regiones[q] < 0) conLinea[c]++;
-    }
-  }
-  for (let c = 0; c < cc.total; c++) {
-    const derramada = votos[c] * 3 >= cc.area[c];
-    const unLado = conLinea[c] < borde[c] * LINEA_DOS_LADOS;
-    if (!derramada && !unLado) lejos[c] = 1;
-  }
-  let maxRegion = 0;
-  for (let p = 0; p < n; p++) if (regiones[p] > maxRegion) maxRegion = regiones[p];
-  // Píxeles seguros que le quedarían a cada región.
-  const seguros = new Int32Array(maxRegion + 1);
-  for (let p = 0; p < n; p++) {
-    if (regiones[p] >= 0 && !dudoso[p] && lejos[cc.zona[p]]) seguros[regiones[p]]++;
-  }
-  for (let p = 0; p < n; p++) {
-    if (regiones[p] >= 0 && !lejos[cc.zona[p]] && seguros[regiones[p]] > 0 && !manchas[p]) dudoso[p] = 1;
-  }
+function nivelL(l: number): number {
+  return Math.max(0, Math.min(100, Math.round(l)));
 }
 
 /** Pasos (vecindad 8) hasta la línea más cercana, hasta `tope`; más lejos queda `tope + 1`. */

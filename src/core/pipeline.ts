@@ -35,8 +35,10 @@ import { mulberry32, SEMILLA } from './rng';
  *       (las fotos y las ilustraciones no cambian).
  * v13 → dibujos: sin tiras de la guía pegadas a las líneas, puntos redondos como zonas y líneas
  *       redibujadas como vectores parejos (las fotos y las ilustraciones no cambian).
+ * v14 → dibujos: las partes angostas (patas, cuellos) conservan su color de la guía, las manchas
+ *       toman la mitad más clara de la guía y las líneas cortadas se unen con puentes.
  */
-export const VERSION_PIPELINE = 13;
+export const VERSION_PIPELINE = 14;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */

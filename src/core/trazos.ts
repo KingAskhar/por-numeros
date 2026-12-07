@@ -14,6 +14,22 @@ const ANCHO_MAX = 7;
 const RAMITA = 1.5;
 const RADIO_PROMEDIO = 2;
 const TOLERANCIA = 0.4;
+/** Puentes entre trazos cortados: hueco máximo (px a lado 1200) y alineación mínima (coseno). */
+const PUENTE_MAX = 10;
+const PUENTE_COS = 0.7;
+/** Píxeles hacia adentro con los que se mide hacia dónde apunta la punta (y largo mínimo del trazo). */
+const PASOS_DIRECCION = 4;
+const LARGO_PUNTA = 3;
+
+/** Punta suelta de un trazo: posición, hacia dónde apunta (unitario), ancho y trazo al que pertenece. */
+interface Punta {
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  ancho: number;
+  trazo: number;
+}
 
 /** Vecinos: primero los 4 rectos y después las diagonales (así una escalera se sigue paso a paso). */
 const VX = [1, 0, -1, 0, 1, -1, -1, 1];
@@ -47,6 +63,7 @@ export function trazosDeTinta(tinta: Uint8Array, W: number, H: number, escala = 
   const cadenas: number[][] = [];
   const anchos: number[] = [];
   const visto = new Uint8Array(n);
+  const puntas: Punta[] = [];
   const agregar = (pix: number[]): void => {
     const d: number[] = [];
     for (const p of pix) d.push(marca[p] ? prof[p] : 0);
@@ -55,8 +72,14 @@ export function trazosDeTinta(tinta: Uint8Array, W: number, H: number, escala = 
     // Ramita suelta: de un cruce a una punta, más corta que el ancho.
     const ga = grado[pix[0]];
     const gb = grado[pix[pix.length - 1]];
-    if (pix.length > 1 && ((ga === 1 && gb >= 3) || (gb === 1 && ga >= 3)) && pix.length < RAMITA * ancho) return;
-    cadenas.push(suavizar(pix, W));
+    if (pix.length > 1 && ((ga === 1 && gb >= 3) || (gb === 1 && ga >= 3)) && pix.length < RAMITA * ancho)
+      return;
+    const c = suavizar(pix, W);
+    if (pix.length >= LARGO_PUNTA) {
+      if (ga === 1) puntas.push(punta(pix, c, 0, ancho, cadenas.length, W));
+      if (gb === 1) puntas.push(punta(pix, c, pix.length - 1, ancho, cadenas.length, W));
+    }
+    cadenas.push(c);
     anchos.push(ancho);
   };
 
@@ -92,6 +115,12 @@ export function trazosDeTinta(tinta: Uint8Array, W: number, H: number, escala = 
     agregar(pix);
   }
 
+  // 3) Líneas punteadas o cortadas por el escaneo: un puente entre puntas cercanas y alineadas.
+  for (const [a, b] of puentes(puntas, PUENTE_MAX * escala)) {
+    cadenas.push([a.x, a.y, b.x, b.y]);
+    anchos.push(Math.min(a.ancho, b.ancho));
+  }
+
   let total = 0;
   for (const c of cadenas) total += c.length;
   const puntos = new Float32Array(total);
@@ -104,6 +133,54 @@ export function trazosDeTinta(tinta: Uint8Array, W: number, H: number, escala = 
   });
   inicio[cadenas.length] = k / 2;
   return { puntos, inicio, ancho: Float32Array.from(anchos) };
+}
+
+/** Punta del trazo en el píxel `i` (0 o el último) de `pix`; `c` es la polilínea suavizada. */
+function punta(pix: number[], c: number[], i: number, ancho: number, trazo: number, W: number): Punta {
+  const pasos = Math.min(PASOS_DIRECCION, pix.length - 1);
+  const adentro = i === 0 ? pasos : pix.length - 1 - pasos;
+  let dx = (pix[i] % W) - (pix[adentro] % W);
+  let dy = Math.floor(pix[i] / W) - Math.floor(pix[adentro] / W);
+  const largo = Math.hypot(dx, dy) || 1;
+  dx /= largo;
+  dy /= largo;
+  const k = i === 0 ? 0 : c.length - 2;
+  return { x: c[k], y: c[k + 1], dx, dy, ancho, trazo };
+}
+
+/**
+ * Parejas de puntas de trazos distintos a menos de `maximo`, que apuntan una hacia la otra (como
+ * los dos lados de un hueco en una línea). Las más cercanas primero; cada punta, un solo puente.
+ */
+function puentes(puntas: Punta[], maximo: number): [Punta, Punta][] {
+  const candidatas: [number, number, number][] = [];
+  // Ordenadas por x: para cada punta solo se miran las que están a menos de `maximo` en x.
+  const orden = puntas.map((_, i) => i).sort((p, q) => puntas[p].x - puntas[q].x || p - q);
+  for (let oi = 0; oi < orden.length; oi++) {
+    const a = puntas[orden[oi]];
+    for (let oj = oi + 1; oj < orden.length; oj++) {
+      const b = puntas[orden[oj]];
+      const vx = b.x - a.x;
+      if (vx > maximo) break;
+      const vy = b.y - a.y;
+      if (a.trazo === b.trazo || Math.abs(vy) > maximo) continue;
+      const d = Math.hypot(vx, vy);
+      if (d > maximo || d < 0.5) continue;
+      if ((a.dx * vx + a.dy * vy) / d < PUENTE_COS || -(b.dx * vx + b.dy * vy) / d < PUENTE_COS) continue;
+      const i = Math.min(orden[oi], orden[oj]);
+      const j = Math.max(orden[oi], orden[oj]);
+      candidatas.push([d, i, j]);
+    }
+  }
+  candidatas.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
+  const usada = new Uint8Array(puntas.length);
+  const out: [Punta, Punta][] = [];
+  for (const [, i, j] of candidatas) {
+    if (usada[i] || usada[j]) continue;
+    usada[i] = usada[j] = 1;
+    out.push([puntas[i], puntas[j]]);
+  }
+  return out;
 }
 
 function vecino(p: number, v: number, W: number, H: number): number {

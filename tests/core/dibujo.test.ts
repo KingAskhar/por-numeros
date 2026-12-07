@@ -22,6 +22,10 @@ const opciones: OpcionesProceso = {
   lineasImpresas: true,
 };
 
+/** Marco de 4 px alrededor de la página (para que la prueba tenga tinta suficiente para ser dibujo). */
+const marco = (x: number, y: number, w: number, h: number): boolean =>
+  x < 4 || y < 4 || x >= w - 4 || y >= h - 4;
+
 describe('dibujos en blanco y negro', () => {
   test('se reconoce el dibujo y no una imagen de colores', () => {
     expect(esDibujoParaColorear(rgbaALab(dibujo, W * H), W * H)).toBe(true);
@@ -202,5 +206,85 @@ describe('colores con sentido en dibujos sin guía', () => {
   test('el fondo va en un tono suave y claro', () => {
     const [r, g, b] = colorEn(5, 5);
     expect(Math.min(r, g, b)).toBeGreaterThan(200);
+  });
+});
+
+describe('partes angostas con guía (patas)', () => {
+  // Una pata: dos líneas verticales a 10 px sobre un fondo, con la línea izquierda abierta en la
+  // mitad de abajo (como un contorno tenue). La guía la pinta naranja (corrida 2 px) y el fondo
+  // amarillo: la pata no toma el color del fondo.
+  const W7 = 300;
+  const H7 = 240;
+  const dentroPata = (x: number, y: number): boolean => x > 145 && x < 155 && y > 60 && y < 200;
+  const dibujo7 = imagen(W7, H7, (x, y) => {
+    const izquierda = Math.abs(x - 145) < 1.5 && y > 60 && y < 130;
+    const linea = izquierda || (Math.abs(x - 155) < 1.5 && y > 60 && y < 200);
+    const tapa = Math.abs(y - 60) < 1.5 && x > 144 && x < 156;
+    return linea || tapa || marco(x, y, W7, H7) ? [20, 20, 20] : [252, 252, 250];
+  });
+  const guia = imagen(W7, H7, (x, y) => (dentroPata(x - 2, y) ? [230, 110, 40] : [230, 200, 60]));
+  const l = procesar(dibujo7, W7, H7, opciones, () => {}, Infinity, guia);
+  const colorEn = (x: number, y: number): [number, number, number] =>
+    l.paleta[l.colorDeZona[l.zonaDePixel[y * W7 + x]]];
+
+  test('la pata conserva su naranja y el fondo su amarillo', () => {
+    for (const y of [90, 130, 170]) {
+      const [r, g] = colorEn(150, y);
+      expect(r).toBeGreaterThan(180);
+      expect(g).toBeLessThan(160);
+    }
+    expect(colorEn(40, 40)[1]).toBeGreaterThan(170);
+  });
+});
+
+describe('mancha rayada con guía', () => {
+  // Mancha negra rellena; la guía la pinta marrón con rayas negras encima (como el cuerpo de un
+  // avestruz): la mancha va marrón, no negra.
+  const W8 = 300;
+  const H8 = 240;
+  const enMancha = (x: number, y: number): boolean => Math.hypot(x - 150, y - 120) < 50;
+  const dibujo8 = imagen(W8, H8, (x, y) => (enMancha(x, y) ? [20, 20, 20] : [252, 252, 250]));
+  const guia = imagen(W8, H8, (x, y) => {
+    if (!enMancha(x, y)) return [240, 235, 220];
+    return y % 4 === 0 ? [15, 15, 15] : [110, 60, 30];
+  });
+  const l = procesar(dibujo8, W8, H8, opciones, () => {}, Infinity, guia);
+
+  test('la mancha lleva el marrón de la guía', () => {
+    const [r, g, b] = l.paleta[l.colorDeZona[l.zonaDePixel[120 * W8 + 150]]];
+    expect(r).toBeGreaterThan(80);
+    expect(r - b).toBeGreaterThan(40);
+    expect(g).toBeLessThan(r);
+  });
+});
+
+describe('líneas cortadas', () => {
+  // Una línea horizontal hecha de guiones de 14 px con huecos de 5 px (a lado 1200).
+  const W9 = 1200;
+  const H9 = 120;
+  const dibujo9 = imagen(W9, H9, (x, y) =>
+    (Math.abs(y - 60) < 1.5 && x > 100 && x < 1100 && (x - 100) % 19 < 14) || marco(x, y, W9, H9)
+      ? [20, 20, 20]
+      : [252, 252, 250],
+  );
+  const l = procesar(dibujo9, W9, H9, opciones);
+
+  test('los trazos tienden un puente sobre cada hueco', () => {
+    const t = l.trazos;
+    expect(t).toBeDefined();
+    if (!t) return;
+    // Cada hueco (centro en x = 100 + 19k + 16) queda cubierto por algún segmento.
+    const cubierto = (gx: number): boolean => {
+      for (let k = 0; k < t.ancho.length; k++) {
+        for (let j = t.inicio[k]; j + 1 < t.inicio[k + 1]; j++) {
+          const x0 = t.puntos[j * 2];
+          const x1 = t.puntos[j * 2 + 2];
+          const sobreLinea = Math.abs(t.puntos[j * 2 + 1] - 60) < 3 && Math.abs(t.puntos[j * 2 + 3] - 60) < 3;
+          if (sobreLinea && Math.min(x0, x1) <= gx && Math.max(x0, x1) >= gx) return true;
+        }
+      }
+      return false;
+    };
+    for (let k = 5; k < 45; k += 7) expect(cubierto(100 + 19 * k + 16)).toBe(true);
   });
 });
