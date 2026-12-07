@@ -225,7 +225,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 ## Hoja de ruta
 
-Estado al 7 de diciembre de 2026 (v0.10.0, procesador v12): fases 1, 2, 3 y 4 completas; del plan, Fase A casi completa (A2 y A4 en versión simple) y Fase B en parte (fondo, simetría y colores de Matet). Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
+Estado al 7 de diciembre de 2026 (v0.10.1, procesador v12): fases 1, 2, 3 y 4 completas; del plan, Fase A casi completa (A2 y A4 en versión simple) y Fase B en parte (fondo, simetría y colores de Matet). Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
 
 Fase 1, migración (hecha):
 
