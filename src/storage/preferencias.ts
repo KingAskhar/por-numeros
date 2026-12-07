@@ -1,10 +1,13 @@
 export type Tema = 'sistema' | 'claro' | 'oscuro';
+/** Fondo detrás de la lámina: el del tema con puntos, o blanco liso. */
+export type FondoTablero = 'puntos' | 'blanco';
 
 export interface Preferencias {
   vibracion: boolean;
   sonido: boolean;
   animaciones: boolean;
   tema: Tema;
+  fondoTablero: FondoTablero;
   /** gris más oscuro para las zonas del color elegido (útil con muchos colores parecidos) */
   resaltadoFuerte: boolean;
   guiaVista: boolean;
@@ -15,12 +18,14 @@ export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
   sonido: true,
   animaciones: true,
   tema: 'sistema',
+  fondoTablero: 'puntos',
   resaltadoFuerte: false,
   guiaVista: false,
 };
 
 const CLAVE = 'por-numeros:preferencias';
 const TEMAS: Tema[] = ['sistema', 'claro', 'oscuro'];
+const FONDOS: FondoTablero[] = ['puntos', 'blanco'];
 
 /** Lee las preferencias de este dispositivo; si no hay o están dañadas, usa las de fábrica. */
 export function leerPreferencias(): Preferencias {
@@ -37,6 +42,9 @@ export function leerPreferencias(): Preferencias {
     sonido: booleano(crudo.sonido, d.sonido),
     animaciones: booleano(crudo.animaciones, d.animaciones),
     tema: TEMAS.includes(crudo.tema as Tema) ? (crudo.tema as Tema) : d.tema,
+    fondoTablero: FONDOS.includes(crudo.fondoTablero as FondoTablero)
+      ? (crudo.fondoTablero as FondoTablero)
+      : d.fondoTablero,
     resaltadoFuerte: booleano(crudo.resaltadoFuerte, d.resaltadoFuerte),
     guiaVista: booleano(crudo.guiaVista, d.guiaVista),
   };

@@ -420,6 +420,9 @@ a.primary {
 .seg-row.tres {
   grid-template-columns: repeat(3, 1fr);
 }
+.seg-row.dos {
+  grid-template-columns: repeat(2, 1fr);
+}
 .ghost.ancho {
   width: 100%;
   padding: 12px;
@@ -521,6 +524,9 @@ a.primary {
 }
 .ayuda-grupo {
   margin: 0 0 10px;
+}
+.ajuste-fondo {
+  margin-top: 18px;
 }
 .botones-copia {
   display: grid;

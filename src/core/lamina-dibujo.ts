@@ -19,6 +19,7 @@ import { transformadaDistancia } from './distance';
 import { calcularEtiquetas } from './labels';
 import { numerarConTope } from './numeracion';
 import type { ParametrosDificultad } from './pipeline';
+import { manchasDelDibujo, regionesDeManchas } from './manchas';
 import { componentes, fusionar } from './regions';
 import { quitarTrazos } from './tinta';
 
@@ -27,6 +28,8 @@ export const LADO_DIBUJO = 1200;
 const RADIO_DELGADA = 1.6;
 /** Los huecos entre líneas de hasta 2 × este radio (px de trabajo) se cierran. */
 const RADIO_CIERRE = 2;
+/** La tinta más gruesa que un disco de este radio (px de trabajo a `LADO_DIBUJO`) es una mancha: zona propia. */
+const RADIO_MANCHA = 6;
 /** Con guía de colores, zonas a menos de esta diferencia (ΔE2000) llevan el mismo color. */
 const UMBRAL_GUIA = 9;
 /** Tono del fondo de los dibujos sin guía: crema suave. */
@@ -39,8 +42,8 @@ export type LaminaSinVersion = Omit<Lamina, 'escala' | 'versionPipeline'>;
 /**
  * Dibujo en blanco y negro (libro para colorear) → lámina con colores sugeridos.
  *
- * Las zonas son los espacios cerrados por las líneas; las líneas se reparten entre las zonas
- * vecinas y se imprimen encima. Cada parte de la imagen recibe una familia de tono y, dentro de
+ * Las zonas son los espacios cerrados por las líneas y las manchas negras gruesas (que no se
+ * imprimen: se pintan); las líneas finas se reparten entre las zonas vecinas y se imprimen encima. Cada parte de la imagen recibe una familia de tono y, dentro de
  * la parte, las zonas más grandes van con la variante más clara (fondos suaves, detalles intensos).
  * Función pura y determinista.
  */
@@ -62,11 +65,18 @@ export function procesarDibujo(
 
   alProgreso('separando');
   const lineas = cerrarHuecos(lineasDelDibujo(lab.L, n), W, H, RADIO_CIERRE);
-  let regiones = regionesEntreLineas(lineas, W, H);
+  // Las manchas se buscan con los huecos cerrados: así las rellenas con rayado también cuentan.
+  const radioMancha = Math.max(2, (RADIO_MANCHA * Math.max(W, H)) / LADO_DIBUJO);
+  const areaMancha = Math.max(Math.round(areaMin * 1.5), Math.round(8 * radioMancha * radioMancha));
+  const manchas = manchasDelDibujo(lineas, W, H, radioMancha, areaMancha);
+  // Trazos finos: las líneas sin las manchas.
+  const trazos = new Uint8Array(n);
+  for (let p = 0; p < n; p++) trazos[p] = lineas[p] && !manchas[p] ? 1 : 0;
+  let regiones = regionesDeManchas(regionesEntreLineas(lineas, W, H), manchas, W);
   // Con guía de colores, una región también se separa donde la guía cambia de color: así un
   // dibujo de líneas abiertas (pétalos que no cierran) igual queda en zonas con sentido.
   if (guia) regiones = cortarPorColorGuia(regiones, guia, W, H, params);
-  let etiqueta = quitarTrazos(regiones, lineas, W, H);
+  let etiqueta = quitarTrazos(regiones, trazos, W, H);
   const pequena = (area: number): boolean => area < areaMin;
   const delgada = (area: number, radio: number): boolean => radio < RADIO_DELGADA * s && area < areaMin * 5;
   etiqueta = fusionar(etiqueta, W, H, pequena, false, 12);
@@ -94,7 +104,7 @@ export function procesarDibujo(
   let base: { paleta: RGB[]; remap: Int32Array };
   if (guia) {
     // Los colores que eligió el ilustrador para cada zona.
-    const g = coloresDesdeGuia(guia, zona, dist, lineas, R, areaDeZona, UMBRAL_GUIA);
+    const g = coloresDesdeGuia(guia, zona, dist, trazos, R, areaDeZona, UMBRAL_GUIA);
     colorBruto = g.colorDeZona;
     base = { paleta: g.paleta, remap: g.remap };
   } else {
@@ -136,7 +146,7 @@ export function procesarDibujo(
     zonaDePixel: zona,
     colorDeZona: numeracion.colorDeZona,
     bloqueDeColor: numeracion.bloqueDeColor,
-    tinta: opacidadDeLineas(lab.L, n),
+    tinta: tintaSinManchas(opacidadDeLineas(lab.L, n), manchas, zona, areaDeZona),
     esDibujo: true,
     etiquetas,
     bbox,
@@ -144,6 +154,25 @@ export function procesarDibujo(
     areaDeZona,
     contornos,
   };
+}
+
+/**
+ * Las manchas que quedaron como zona propia no se imprimen (se pintan). Si una mancha se fusionó
+ * con una zona vecina, conserva su tinta para no dejar un hueco blanco. Modifica y devuelve `tinta`.
+ */
+function tintaSinManchas(
+  tinta: Uint8Array,
+  manchas: Uint8Array,
+  zona: Int32Array,
+  areaDeZona: Int32Array,
+): Uint8Array {
+  const enMancha = new Int32Array(areaDeZona.length);
+  for (let p = 0; p < zona.length; p++) if (manchas[p]) enMancha[zona[p]]++;
+  for (let p = 0; p < zona.length; p++) {
+    const z = zona[p];
+    if (manchas[p] && enMancha[z] * 2 > areaDeZona[z]) tinta[p] = 0;
+  }
+  return tinta;
 }
 
 /**

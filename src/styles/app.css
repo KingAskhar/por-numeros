@@ -281,6 +281,16 @@ input[type='range'] {
 .viewport:active {
   cursor: grabbing;
 }
+/* Fondo blanco liso (ajuste «Fondo del tablero»): la lámina se distingue con una sombra suave. */
+:root[data-fondo='blanco'] .viewport {
+  background-color: #fff;
+  background-image: none;
+}
+:root[data-fondo='blanco'] .viewport canvas:not(.fundido) {
+  box-shadow:
+    0 0 0 1px #e3e6ec,
+    0 2px 14px rgba(30, 36, 50, 0.12);
+}
 .viewport canvas {
   position: absolute;
   left: 0;

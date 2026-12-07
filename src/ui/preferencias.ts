@@ -6,13 +6,15 @@ const oyentes = new Set<(p: Preferencias) => void>();
 
 export const preferencias = (): Preferencias => actuales;
 
-/** Refleja tema y animaciones en <html> para que el CSS y el lienzo los respeten. */
+/** Refleja tema, animaciones y fondo del tablero en <html> para que el CSS y el lienzo los respeten. */
 export function aplicarPreferencias(p: Preferencias = actuales): void {
   const raiz = document.documentElement;
   if (p.tema === 'sistema') delete raiz.dataset.theme;
   else raiz.dataset.theme = p.tema === 'claro' ? 'light' : 'dark';
   if (p.animaciones) delete raiz.dataset.movimiento;
   else raiz.dataset.movimiento = 'reducido';
+  if (p.fondoTablero === 'blanco') raiz.dataset.fondo = 'blanco';
+  else delete raiz.dataset.fondo;
 }
 
 export function cambiarPreferencias(cambios: Partial<Preferencias>): void {

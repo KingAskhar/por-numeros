@@ -78,6 +78,35 @@ describe('huecos entre líneas', () => {
   });
 });
 
+describe('manchas negras gruesas', () => {
+  // Círculo de línea fina con una mancha negra rellena adentro y un punto chico, como las
+  // manchas de una jirafa y una pupila.
+  const W4 = 240;
+  const H4 = 180;
+  const conMancha = imagen(W4, H4, (x, y) => {
+    if (Math.abs(Math.hypot(x - 120, y - 90) - 70) < 1.5) return [20, 20, 20];
+    if (Math.hypot(x - 105, y - 90) < 22) return [20, 20, 20];
+    if (Math.hypot(x - 160, y - 90) < 1.8) return [20, 20, 20];
+    return [252, 252, 250];
+  });
+  const l = procesar(conMancha, W4, H4, opciones);
+  const zona = (x: number, y: number): number => l.zonaDePixel[y * W4 + x];
+
+  test('la mancha es una zona para pintar y no se imprime encima', () => {
+    expect(zona(105, 90)).not.toBe(zona(150, 60));
+    expect(zona(105, 90)).not.toBe(zona(5, 5));
+    expect(l.tinta[90 * W4 + 105]).toBe(0);
+    expect(l.zonaDePixel[l.etiquetas.y[zona(105, 90)] * W4 + l.etiquetas.x[zona(105, 90)]]).toBe(
+      zona(105, 90),
+    );
+  });
+
+  test('las líneas finas y los puntos chicos siguen impresos', () => {
+    expect(l.tinta[90 * W4 + 50]).toBeGreaterThan(200); // borde del círculo (x = 120 − 70)
+    expect(l.tinta[90 * W4 + 160]).toBeGreaterThan(200); // el punto
+  });
+});
+
 describe('colores con sentido en dibujos sin guía', () => {
   // Cara simétrica: contorno, dos ojos iguales y una boca, en negro sobre blanco.
   const W3 = 240;

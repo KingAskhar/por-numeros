@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { VERSION_PIPELINE } from '../../core/pipeline';
-import type { Tema } from '../../storage/preferencias';
+import type { FondoTablero, Tema } from '../../storage/preferencias';
 import { listarProyectos } from '../../storage/projects';
 import { guardarCopiaCompleta, importarArchivo, ACEPTA_COPIAS } from '../copias';
 import { cambiarPreferencias, usePreferencias } from '../preferencias';
@@ -18,6 +18,11 @@ const TEMAS: { valor: Tema; nombre: string }[] = [
   { valor: 'sistema', nombre: 'Sistema' },
   { valor: 'claro', nombre: 'Claro' },
   { valor: 'oscuro', nombre: 'Oscuro' },
+];
+
+const FONDOS: { valor: FondoTablero; nombre: string }[] = [
+  { valor: 'puntos', nombre: 'Con puntos' },
+  { valor: 'blanco', nombre: 'Blanco' },
 ];
 
 export function Configuracion() {
@@ -107,6 +112,23 @@ export function Configuracion() {
                   onChange={() => cambiarPreferencias({ tema: t.valor })}
                 />
                 {t.nombre}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <p class="hint ayuda-grupo ajuste-fondo">Fondo detrás de la lámina, mientras pintas:</p>
+        <fieldset class="seg">
+          <legend class="visualmente-oculto">Fondo del tablero</legend>
+          <div class="seg-row dos">
+            {FONDOS.map((f) => (
+              <label key={f.valor}>
+                <input
+                  type="radio"
+                  name="fondo"
+                  checked={p.fondoTablero === f.valor}
+                  onChange={() => cambiarPreferencias({ fondoTablero: f.valor })}
+                />
+                {f.nombre}
               </label>
             ))}
           </div>

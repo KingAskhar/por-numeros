@@ -27,12 +27,14 @@ import { mulberry32, SEMILLA } from './rng';
  * v8 → modo ilustración: colores planos, sin tiras de borde, sin cortes y líneas parejas
  *      (las fotos no cambian).
  * v9 → fotos: zonas grandes cortadas por la luz (no en polígonos) y líneas del dibujo parejas.
- * v11 → dibujos: huecos chicos entre líneas cerrados y colores de una guía (la versión del
- *       ilustrador) cuando la hay.
  * v10 → fotos sin tiras ni zonas donde no cabe el número, sin líneas impresas; bordes suavizados
  *       con promedio móvil en todos los modos.
+ * v11 → dibujos: huecos chicos entre líneas cerrados y colores de una guía (la versión del
+ *       ilustrador) cuando la hay.
+ * v12 → dibujos: las manchas negras gruesas son zonas para pintar, no tinta impresa
+ *       (las fotos y las ilustraciones no cambian).
  */
-export const VERSION_PIPELINE = 11;
+export const VERSION_PIPELINE = 12;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
