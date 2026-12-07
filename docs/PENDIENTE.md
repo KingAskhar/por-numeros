@@ -6,8 +6,8 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- **Sin publicar (procesador v13):** dibujos sin doble línea ni manchas de la guía junto a los trazos, puntos redondos (mariquitas) como zonas y líneas vectoriales parejas y nítidas.
-- Última versión publicada para Android: **v0.10.1** (7 de diciembre de 2026): modo desarrollador (Configuración → tocar 7 veces la versión; otra vez 7 para quitarlo) con varita infinita y «Pintar todo».
+- Última versión publicada para Android: **v0.11.0** (7 de diciembre de 2026, procesador v13): dibujos sin doble línea ni manchas de la guía junto a los trazos, puntos redondos (mariquitas) como zonas y líneas vectoriales parejas y nítidas.
+- **v0.10.1** (7 de diciembre de 2026): modo desarrollador (Configuración → tocar 7 veces la versión; otra vez 7 para quitarlo) con varita infinita y «Pintar todo».
 - **v0.10.0** (7 de diciembre de 2026, procesador v12): manchas negras de los dibujos como zonas para pintar y ajuste «Fondo del tablero» (con puntos o blanco).
 - Anterior: **v0.9.0** (Releases de GitHub, 3 de diciembre de 2026, procesador v11): `juego.ts` dividido en módulos; líneas del tablero más gruesas y suaves entre piezas del mismo color; dibujos con huecos cerrados, fondo suave y simetría; **28 páginas de Jean Matet con los colores del propio ilustrador** (`scripts/alinear-colores.mjs`); **PWA** instalable y sin conexión; **estadísticas** de sesiones en Configuración.
 - En v0.10.0 las láminas de dibujos ya empezadas muestran el aviso de que el progreso puede no coincidir (`src/core/manchas.ts`).
