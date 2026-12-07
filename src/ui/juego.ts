@@ -8,6 +8,7 @@ import { porId, vibrar } from './dom';
 import { compartirObra, descargarArchivo, type ArchivosLamina } from './juego-archivos';
 import { GuardadoLamina } from './juego-guardado';
 import { conectarControles } from './juego-controles';
+import { conectarDesarrollador, zonasPendientes } from './juego-desarrollador';
 import { FinLamina } from './juego-fin';
 import { Ayudas, zonaBajo, zonaParaLupa } from './juego-zonas';
 import { Bandeja } from './palette';
@@ -262,6 +263,22 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
     numeros.resaltar(z);
   }
 
+  /** Modo desarrollador: pinta las zonas pendientes del color `color` (-1: todas), sin límite. */
+  function pintarPendientes(color: number): void {
+    if (repitiendo()) return;
+    if (libre) {
+      aviso('En pintura libre no hay números que completar');
+      return;
+    }
+    const pendientes = zonasPendientes(lamina, rellenas, color);
+    if (!pendientes.length) {
+      aviso('Elige un número que tenga zonas pendientes');
+      return;
+    }
+    const { x, y } = lamina.etiquetas;
+    for (const z of pendientes) pintarDesde(z, x[z] + 0.5, y[z] + 0.5);
+  }
+
   function terminar(): void {
     void guardar(true);
     sonarFin();
@@ -301,6 +318,10 @@ export function abrirJuego(datos: DatosJuego, alSalir: () => void): Juego {
       alOcultar: () => void guardar(false),
       alMostrar: () => guardado.reanudar(),
     },
+    ac.signal,
+  );
+  conectarDesarrollador(
+    { varita: () => pintarPendientes(seleccionado), pintarTodo: () => pintarPendientes(-1) },
     ac.signal,
   );
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { VERSION_PIPELINE } from '../../core/pipeline';
 import type { FondoTablero, Tema } from '../../storage/preferencias';
 import { listarProyectos } from '../../storage/projects';
@@ -25,8 +25,14 @@ const FONDOS: { valor: FondoTablero; nombre: string }[] = [
   { valor: 'blanco', nombre: 'Blanco' },
 ];
 
+/** Toques seguidos sobre la versión que activan o desactivan el modo desarrollador. */
+const TOQUES_DESARROLLADOR = 7;
+/** Si pasa más que esto entre dos toques, la cuenta vuelve a empezar. */
+const PAUSA_MAXIMA_MS = 1500;
+
 export function Configuracion() {
   const p = usePreferencias();
+  const toques = useRef({ cuenta: 0, ultimo: 0 });
   const [verGuia, setVerGuia] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [vieneDeOtraPantalla] = useState(() => FUERA_DE_LA_BARRA.test(rutaAnterior() ?? ''));
@@ -49,6 +55,18 @@ export function Configuracion() {
     } finally {
       setOcupado(false);
     }
+  }
+
+  function tocarVersion(): void {
+    const ahora = Date.now();
+    const t = toques.current;
+    t.cuenta = ahora - t.ultimo > PAUSA_MAXIMA_MS ? 1 : t.cuenta + 1;
+    t.ultimo = ahora;
+    if (t.cuenta < TOQUES_DESARROLLADOR) return;
+    t.cuenta = 0;
+    const activar = !p.desarrollador;
+    cambiarPreferencias({ desarrollador: activar });
+    aviso(activar ? 'Modo desarrollador activado' : 'Modo desarrollador desactivado');
   }
 
   async function restaurar(input: HTMLInputElement): Promise<void> {
@@ -187,12 +205,35 @@ export function Configuracion() {
           </>
         )}
 
+        {p.desarrollador && (
+          <>
+            <h2 class="grupo">Desarrollador</h2>
+            <p class="hint ayuda-grupo">
+              Herramientas para probar la app. Toca 7 veces la versión, abajo, para esconderlas.
+            </p>
+            <div class="ajustes">
+              <Interruptor
+                etiqueta="Varita mágica infinita"
+                descripcion="Botón en el tablero que pinta de una vez todas las zonas del número elegido, sin límite."
+                activo={p.varitaInfinita}
+                alCambiar={(v) => cambiarPreferencias({ varitaInfinita: v })}
+              />
+              <Interruptor
+                etiqueta="Pintar todo"
+                descripcion="Botón en el tablero que termina la lámina de un toque."
+                activo={p.pintarTodo}
+                alCambiar={(v) => cambiarPreferencias({ pintarTodo: v })}
+              />
+            </div>
+          </>
+        )}
+
         <h2 class="grupo">Ayuda</h2>
         <button class="ghost ancho" onClick={() => setVerGuia(true)}>
           Ver la guía otra vez
         </button>
 
-        <p class="hint">
+        <p class="hint" onClick={tocarVersion}>
           Por números · procesador v{VERSION_PIPELINE}. Tus láminas y ajustes se guardan solo en este
           dispositivo.
         </p>

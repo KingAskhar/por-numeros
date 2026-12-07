@@ -20,6 +20,8 @@ test('la lupa lleva a una zona pendiente y se acaba a las 2 ayudas', async ({ pa
   await expect(lupa).toHaveClass(/agotado/);
   await lupa.click();
   await expect(page.locator('#aviso')).toContainText('Ya usaste las ayudas');
-  await expect(page.locator('#zVarita')).toHaveCount(0);
+  // La varita solo aparece en modo desarrollador.
+  await expect(page.locator('#zVarita')).toBeHidden();
+  await expect(page.locator('#zPintarTodo')).toBeHidden();
   await expect(page.locator('#zBomba')).toHaveCount(0);
 });

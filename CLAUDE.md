@@ -198,6 +198,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 - Color equivocado: aviso "Esa zona es el número N", sin pintar.
 - Al completar un color, se selecciona automáticamente el siguiente incompleto.
 - Lupa: centra y acerca la siguiente zona pendiente del color seleccionado, de mayor a menor.
+- Modo desarrollador (`ui/juego-desarrollador.ts`): en Configuración, 7 toques seguidos sobre la línea de la versión lo activan o desactivan. Muestra en el tablero una varita sin límite (pinta todas las zonas del número elegido) y «Pintar todo» (termina la lámina), cada una con su interruptor. Solo para pruebas; fuera de ese modo los botones están ocultos.
 - Teclado: `+` y `-` para zoom, `0` para ajustar, flechas para desplazar, `[` y `]` para cambiar de color.
 
 ## Convenciones de código
@@ -265,6 +266,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 12. ✅ Fotos más limpias (3 de diciembre de 2026, pipeline v10, pedido del usuario tras ver las líneas irregulares en el teléfono): sin líneas impresas pixeladas, sin tiras ni zonas donde no cabe el número, y bordes curvos sin escalones. Biblioteca con categoría «Para colorear»: 18 páginas de álbumes de Jean Matet (1920–1925, Wikimedia Commons, dominio público), recortadas y limpiadas a blanco y negro; el dibujo del día sale de ahí.
 13. ✅ Pendientes del 3 de diciembre de 2026 (pipeline v11): `juego.ts` dividido en módulos, líneas del tablero más gruesas (en píxeles de trabajo, se ven igual al ver la lámina entera en el teléfono) y suaves entre piezas del mismo color, huecos cerrados en dibujos, colores de Matet en sus 28 dibujos, fondo y simetría en los demás, PWA y estadísticas.
 14. ✅ Notas del usuario del 7 de diciembre de 2026 (pipeline v12): en los dibujos de la biblioteca las manchas negras (manchas de la jirafa, sombras, rayado) tapaban lo que había que pintar; ahora son zonas propias. Ajuste «Fondo del tablero» en Configuración: con puntos (el del tema) o blanco liso con sombra suave alrededor de la lámina.
+15. ✅ Modo desarrollador (7 de diciembre de 2026, pedido del usuario para hacer pruebas): 7 toques sobre la versión en Configuración; varita infinita y «Pintar todo».
 
 Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: Fase A (✅ A0, A1, A3 y A5; A2 y A4 en versión simple, el grafo de regiones queda si hace falta), Fase B (✅ fondo suave, simetría y colores de Matet; faltan formas repetidas y paletas armoniosas) y Fase C (IA: C1 foto → dibujo de líneas; C2 la IA **solo sugiere** los colores de cada zona, nunca colorea el dibujo: pinta el usuario). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 

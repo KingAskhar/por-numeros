@@ -11,6 +11,12 @@ export interface Preferencias {
   /** gris más oscuro para las zonas del color elegido (útil con muchos colores parecidos) */
   resaltadoFuerte: boolean;
   guiaVista: boolean;
+  /** modo desarrollador (se activa y desactiva tocando 7 veces la versión en Configuración) */
+  desarrollador: boolean;
+  /** desarrollador: varita sin límite que pinta todas las zonas del número elegido */
+  varitaInfinita: boolean;
+  /** desarrollador: botón que termina la lámina de un toque */
+  pintarTodo: boolean;
 }
 
 export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
@@ -21,6 +27,9 @@ export const PREFERENCIAS_POR_DEFECTO: Preferencias = {
   fondoTablero: 'puntos',
   resaltadoFuerte: false,
   guiaVista: false,
+  desarrollador: false,
+  varitaInfinita: true,
+  pintarTodo: true,
 };
 
 const CLAVE = 'por-numeros:preferencias';
@@ -47,6 +56,9 @@ export function leerPreferencias(): Preferencias {
       : d.fondoTablero,
     resaltadoFuerte: booleano(crudo.resaltadoFuerte, d.resaltadoFuerte),
     guiaVista: booleano(crudo.guiaVista, d.guiaVista),
+    desarrollador: booleano(crudo.desarrollador, d.desarrollador),
+    varitaInfinita: booleano(crudo.varitaInfinita, d.varitaInfinita),
+    pintarTodo: booleano(crudo.pintarTodo, d.pintarTodo),
   };
 }
 

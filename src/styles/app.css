@@ -669,6 +669,14 @@ input[type='range'] {
 .herramienta {
   position: relative;
 }
+.zoom button[hidden] {
+  display: none;
+}
+/* Herramientas del modo desarrollador: un borde de otro color para no confundirlas. */
+.herramienta.desarrollador {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .herramienta.agotado {
   opacity: 0.5;
 }
