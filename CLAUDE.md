@@ -70,7 +70,7 @@ src/
     numeros.ts            # capa de números nítida según el zoom
     viewport.ts           # zoom, desplazamiento, pellizco, rueda, pintar arrastrando
     geometria.ts          # rectángulos y trazado de zonas/cadenas
-    movimiento.ts         # ¿animaciones reducidas? (sistema o ajuste de la app)
+    movimiento.ts         # ¿animaciones apagadas? (solo el ajuste «Animaciones» de la app)
     export.ts             # PNG de lámina, PNG del resultado, SVG
   ui/
     app/                  # pantallas de menú en Preact: Inicio, NuevaLamina, Configuracion, Guia
@@ -223,7 +223,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 ## Hoja de ruta
 
-Estado al 3 de diciembre de 2026: fases 1 y 2 completas; de la fase 3, la animación final ya existe (repetición del coloreado) y el tiempo invertido se guarda por lámina. Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
+Estado al 7 de diciembre de 2026 (v0.9.0, procesador v11): fases 1, 2, 3 y 4 completas; del plan, Fase A casi completa (A2 y A4 en versión simple) y Fase B en parte (fondo, simetría y colores de Matet). Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
 
 Fase 1, migración (hecha):
 
@@ -260,11 +260,11 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 
 9. ✅ Notas del usuario del 3 de diciembre de 2026: sin botón «Ver resultado» ni «Imagen terminada» en Descargar mientras se pinta (el final es sorpresa); el panel de fin sube suave mientras la imagen se reencuadra con transición, y la repetición empieza desvaneciendo la imagen terminada hacia la lámina en blanco; en la repetición cada zona aparece con un desvanecido (450 ms), sin saltar de golpe.
 10. ✅ Modo ilustración (Fase A0 del plan, 3 de diciembre de 2026, pipeline v8): anime, caricaturas y colores planos sin tiras pegadas a las líneas, sin cortes en polígonos y con líneas parejas.
-11. ✅ Fotos más limpias (3 de diciembre de 2026, pipeline v10, pedido del usuario tras ver las líneas irregulares en el teléfono): sin líneas impresas pixeladas, sin tiras ni zonas donde no cabe el número, y bordes curvos sin escalones. Biblioteca con categoría «Para colorear»: 18 páginas de álbumes de Jean Matet (1920–1925, Wikimedia Commons, dominio público), recortadas y limpiadas a blanco y negro; el dibujo del día sale de ahí.
-12. ✅ Fases A1 + A5 (3 de diciembre de 2026, pipeline v9): fotos con zonas grandes cortadas por la luz y un solo estilo de línea. Además, pedido del usuario: sin sonidos mientras se pinta (solo la melodía final) y obras de la biblioteca mostradas en blanco y negro.
+11. ✅ Fases A1 + A5 (3 de diciembre de 2026, pipeline v9): fotos con zonas grandes cortadas por la luz y un solo estilo de línea. Además, pedido del usuario: sin sonidos mientras se pinta (solo la melodía final) y obras de la biblioteca mostradas en blanco y negro.
+12. ✅ Fotos más limpias (3 de diciembre de 2026, pipeline v10, pedido del usuario tras ver las líneas irregulares en el teléfono): sin líneas impresas pixeladas, sin tiras ni zonas donde no cabe el número, y bordes curvos sin escalones. Biblioteca con categoría «Para colorear»: 18 páginas de álbumes de Jean Matet (1920–1925, Wikimedia Commons, dominio público), recortadas y limpiadas a blanco y negro; el dibujo del día sale de ahí.
 13. ✅ Pendientes del 3 de diciembre de 2026 (pipeline v11): `juego.ts` dividido en módulos, líneas del tablero más gruesas (en píxeles de trabajo, se ven igual al ver la lámina entera en el teléfono) y suaves entre piezas del mismo color, huecos cerrados en dibujos, colores de Matet en sus 28 dibujos, fondo y simetría en los demás, PWA y estadísticas.
 
-Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: ✅ v0.5.2 (menú de fin), Fase A (láminas de fotos más limpias; ✅ A0 modo ilustración, ✅ A1 sin cortes en polígonos, ✅ A5 un solo estilo de línea, luego A2–A4), Fase B (colores con sentido en dibujos, sin IA) y Fase C (IA: foto → dibujo de líneas; colorear dibujos). Confirmar con el usuario el plan corto de cada fase antes de empezar.
+Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: Fase A (✅ A0, A1, A3 y A5; A2 y A4 en versión simple, el grafo de regiones queda si hace falta), Fase B (✅ fondo suave, simetría y colores de Matet; faltan formas repetidas y paletas armoniosas) y Fase C (IA: C1 foto → dibujo de líneas; C2 la IA **solo sugiere** los colores de cada zona, nunca colorea el dibujo: pinta el usuario). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 
 ## Cómo trabajar en este repo
 

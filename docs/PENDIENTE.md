@@ -1,8 +1,8 @@
-# Pendiente para continuar (actualizado el 3 de diciembre de 2026)
+# Pendiente para continuar (actualizado el 7 de diciembre de 2026)
 
 Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión nueva con Claude Code en este repositorio, pídele: «lee docs/PENDIENTE.md y docs/PLAN-2-diciembre.md y continúa con el plan».
 
-**El trabajo siguiente está en [docs/PLAN-2-diciembre.md](PLAN-2-diciembre.md)**: láminas de fotos más limpias (Fase A: ✅ A0 modo ilustración hecho, sigue A1 + A5), colores con sentido en los dibujos (Fase B) y, al final, IA (Fase C).
+**El trabajo siguiente está en [docs/PLAN-2-diciembre.md](PLAN-2-diciembre.md)**: Fase A casi completa (A2 y A4 en versión simple), Fase B en parte (faltan formas repetidas y paletas armoniosas) y, al final, IA (Fase C). En C2 la IA **solo sugiere** el color de cada zona; nunca colorea el dibujo (decidido con el usuario el 3 de diciembre).
 
 ## Estado
 
@@ -15,7 +15,7 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 - **Obras a color de la biblioteca (31):** que el usuario diga cuáles quitar (borrar el archivo y su entrada en `biblioteca.json`).
 - **IA (Fase C1, foto → dibujo de líneas):** candidato principal _Informative Drawings_ (Chan et al., CVPR 2022), que ya tiene una versión ONNX publicada; correría en el teléfono con `onnxruntime-web` (dependencia nueva) más el modelo descargado. Falta: aprobación del usuario para la dependencia, confirmar la licencia en el LICENSE del repositorio original (las fuentes secundarias dicen MIT) y medir tamaño y tiempo en un teléfono medio. _Anime2Sketch_ (código MIT; licencia de los pesos sin confirmar) para anime.
 
-## 1. Biblioteca de dibujos y dibujo del día (a medio hacer)
+## 1. Biblioteca de dibujos y dibujo del día
 
 Hecho y subido:
 
@@ -24,13 +24,13 @@ Hecho y subido:
 - Tarjeta «Dibujo del día» y botón «Explorar la biblioteca» en el inicio (solo aparecen si existe el catálogo).
 - Nueva lámina abre una obra de la biblioteca con la ruta `#/nueva/biblioteca/<id>`.
 
-Imágenes: **incluidas** en `public/biblioteca/` (31 obras, 12 MB, cada una ≤ 500 KB): fantasía 10, japoneses 7, naturaleza 6, pinturas 8. Todas CC0 o dominio público según el museo (Met, Art Institute de Chicago) o Wikimedia Commons; autor, fuente y licencia en `biblioteca.json` y en la sección «Créditos» de la pantalla.
+Imágenes: **incluidas** en `public/biblioteca/` (59 obras): 28 páginas para colorear de Jean Matet (1920–1925, dominio público, cada una con su versión coloreada por él como guía de colores) y 31 obras a color (cada una ≤ 500 KB): fantasía 10, japoneses 7, naturaleza 6, pinturas 8; las obras se muestran en blanco y negro. Todas CC0 o dominio público según el museo (Met, Art Institute de Chicago) o Wikimedia Commons; autor, fuente y licencia en `biblioteca.json` y en la sección «Créditos» de la pantalla.
 
 Falta:
 
-- **Revisarlas con el usuario**: mostrarle cómo queda cada obra como lámina y quitar las que no le gusten (borrar el archivo y su entrada en `biblioteca.json`).
+- **Revisar las 31 obras a color con el usuario**: mostrarle cómo queda cada obra como lámina y quitar las que no le gusten (borrar el archivo y su entrada en `biblioteca.json`).
 - Ojo: `dore-hipogrifo` y `haeckel-polillas` son en blanco y negro (necesitan el modo dibujo de la sección 2). Las dos egipcias son copias de pinturas de tumbas hechas a inicios del siglo XX que el Met marca como dominio público.
-- La v0.4.0 ya incluye las 31 obras (APK de ~17 MB); si se quitan obras tras revisarlas, publicar una versión nueva.
+- Si se quitan obras tras revisarlas, publicar una versión nueva (el APK las incluye todas).
 
 ## 2. Dibujos en blanco y negro — hecho (publicado en v0.5.0)
 
@@ -47,6 +47,9 @@ Notas:
 - Sin avisos ni movimientos de cámara automáticos.
 - Solo la lupa como ayuda, 2 por dibujo.
 - Sin sonidos mientras se pinta (solo la melodía al terminar).
+- El final es sorpresa: sin «Ver resultado» ni «Imagen terminada» en Descargar mientras se pinta.
+- Animaciones suaves (panel de fin que sube, repetición con desvanecido zona por zona); las decide solo el ajuste «Animaciones» de la app, no el ahorro de energía del sistema.
+- La IA nunca colorea el dibujo: solo sugiere qué color tiene sentido para cada zona.
 - Biblioteca en blanco y negro, con dibujos de líneas como en las apps de colorear (✅ 18 páginas de Jean Matet; se pueden sumar más álbumes de Matet de 1920–1925: Aux champs, Jeux d'enfants, En vacances… preguntar antes de descargar).
 - Los colores con sentido para los dibujos (Fase B/C) quedan a criterio de Claude; los álbumes de Matet traen la misma página coloreada por el ilustrador, que podría dar esos colores.
 - Al terminar: preguntar antes de la repetición (15 s); menú de fin abajo de la imagen, nunca encima.

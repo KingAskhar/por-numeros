@@ -213,7 +213,11 @@ Aplicado el 3 de diciembre de 2026: dos estilos en `render/lineas.ts` (oscuro en
 
 ---
 
-## 5. Fase B: colores con sentido en los dibujos, sin IA
+## 5. Fase B: colores con sentido en los dibujos, sin IA — en parte
+
+Aplicado en v11 (3 de diciembre de 2026): reglas 1 (fondo crema) y 2 (simetría), y en los 28
+dibujos de Jean Matet de la biblioteca, los colores de la versión pintada por el propio
+ilustrador (`colores-guia.ts`). Faltan las reglas 3 (formas repetidas) y 4 (paletas armoniosas).
 
 Ya elegido por el usuario (opción «A ahora, B opcional»). Archivo: `src/core/lamina-dibujo.ts`
 (`colorPorParte`) y `src/core/dibujo.ts` (`paletaSugerida`). Problema actual: cada parte de la
@@ -313,8 +317,10 @@ coloreada por la IA.
 2. ✅ **A0** (modo ilustración): arregla el caso de la captura (anime) y comparte piezas con A1 y A5.
 3. ✅ **A1 + A5** (cortes y estilo de línea): son los que más cambian el aspecto con menos riesgo.
    Comparar antes/después con 3–4 fotos propias. `VERSION_PIPELINE = 8`.
-4. **A2 + A3 + A4** (regiones, bordes curvos, área mínima visible).
-5. **B** (colores de dibujos sin IA). Sube la versión otra vez.
+4. ✅ **A2 + A3 + A4** (regiones, bordes curvos, área mínima visible): v10; A2 y A4 en versión
+   simple.
+5. ⏳ **B** (colores de dibujos sin IA): fondo, simetría y colores de Matet en v11; faltan formas
+   repetidas y paletas armoniosas.
 6. **Prototipo de C1 en el teléfono**: una rama aparte que mida calidad y tiempo con 2–3 modelos
    y decida. Si la calidad no alcanza, probar el camino en la nube.
 7. C2 al final.
