@@ -70,23 +70,10 @@ export function procesarDibujo(
   alProgreso('separando');
   const crudas = lineasDelDibujo(lab.L, n);
   const lineas = cerrarHuecos(crudas, W, H, RADIO_CIERRE);
-  // Las manchas se buscan con los huecos cerrados: así las rellenas con rayado también cuentan.
-  const radioMancha = Math.max(2, (RADIO_MANCHA * Math.max(W, H)) / LADO_DIBUJO);
-  const areaMancha = Math.max(Math.round(areaMin * 1.5), Math.round(8 * radioMancha * radioMancha));
-  const manchas = manchasDelDibujo(lineas, W, H, radioMancha, areaMancha);
-  // Puntos redondos más chicos (mariquitas): con las líneas sin cerrar, para no unir trazos vecinos.
-  const ep = Math.max(W, H) / LADO_DIBUJO;
-  const radioPunto = Math.max(2, RADIO_PUNTO * ep);
-  const centroPunto = Math.max(2.5, CENTRO_PUNTO * ep);
-  const puntos = puntosDelDibujo(
-    crudas,
-    W,
-    H,
-    radioPunto,
-    Math.round(Math.PI * centroPunto * centroPunto),
-    centroPunto,
-  );
-  for (let p = 0; p < n; p++) if (puntos[p]) manchas[p] = 1;
+  // Manchas y puntos como zonas propias solo con guía de colores: es la guía la que dice de qué
+  // color van. Sin guía (imágenes subidas) eran manchas de colores al azar sobre pestañas,
+  // pupilas, escamas y uniones de líneas gruesas: se quedan como tinta impresa.
+  const manchas = guia ? manchasYPuntos(lineas, crudas, W, H, areaMin) : new Uint8Array(n);
   // Trazos finos: las líneas sin las manchas.
   const trazos = new Uint8Array(n);
   for (let p = 0; p < n; p++) trazos[p] = lineas[p] && !manchas[p] ? 1 : 0;
@@ -178,6 +165,30 @@ export function procesarDibujo(
     areaDeZona,
     contornos,
   };
+}
+
+/**
+ * Manchas negras gruesas (buscadas con los huecos cerrados: así las rellenas con rayado también
+ * cuentan) y puntos redondos más chicos (mariquitas; con las líneas sin cerrar, para no unir
+ * trazos vecinos). 1 donde la tinta es una zona para pintar.
+ */
+function manchasYPuntos(
+  lineas: Uint8Array,
+  crudas: Uint8Array,
+  W: number,
+  H: number,
+  areaMin: number,
+): Uint8Array {
+  const ep = Math.max(W, H) / LADO_DIBUJO;
+  const radioMancha = Math.max(2, RADIO_MANCHA * ep);
+  const areaMancha = Math.max(Math.round(areaMin * 1.5), Math.round(8 * radioMancha * radioMancha));
+  const manchas = manchasDelDibujo(lineas, W, H, radioMancha, areaMancha);
+  const radioPunto = Math.max(2, RADIO_PUNTO * ep);
+  const centroPunto = Math.max(2.5, CENTRO_PUNTO * ep);
+  const areaPunto = Math.round(Math.PI * centroPunto * centroPunto);
+  const puntos = puntosDelDibujo(crudas, W, H, radioPunto, areaPunto, centroPunto);
+  for (let p = 0; p < manchas.length; p++) if (puntos[p]) manchas[p] = 1;
+  return manchas;
 }
 
 /**

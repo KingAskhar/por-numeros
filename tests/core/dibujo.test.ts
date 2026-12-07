@@ -93,7 +93,8 @@ describe('manchas negras gruesas', () => {
     if (Math.hypot(x - 160, y - 90) < 1.8) return [20, 20, 20];
     return [252, 252, 250];
   });
-  const l = procesar(conMancha, W4, H4, opciones);
+  // Con guía (como las obras de la biblioteca): la propia página, que deja la mancha negra.
+  const l = procesar(conMancha, W4, H4, opciones, () => {}, Infinity, conMancha);
   const zona = (x: number, y: number): number => l.zonaDePixel[y * W4 + x];
 
   test('la mancha es una zona para pintar y no se imprime encima', () => {
@@ -108,6 +109,11 @@ describe('manchas negras gruesas', () => {
   test('las líneas finas y los puntos chicos siguen impresos', () => {
     expect(l.tinta[90 * W4 + 50]).toBeGreaterThan(200); // borde del círculo (x = 120 − 70)
     expect(l.tinta[90 * W4 + 160]).toBeGreaterThan(200); // el punto
+  });
+
+  test('sin guía (imagen subida) la mancha sigue impresa, no es una zona de color al azar', () => {
+    const sinGuia = procesar(conMancha, W4, H4, opciones);
+    expect(sinGuia.tinta[90 * W4 + 105]).toBeGreaterThan(200);
   });
 });
 
@@ -126,7 +132,7 @@ describe('puntos negros redondos', () => {
     }
     return [252, 252, 250];
   });
-  const l = procesar(mariquita, W5, H5, opciones);
+  const l = procesar(mariquita, W5, H5, opciones, () => {}, Infinity, mariquita);
 
   test('cada punto es una zona para pintar y no se imprime', () => {
     const cuerpo = l.zonaDePixel[150 * W5 + 200];
