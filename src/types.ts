@@ -55,6 +55,16 @@ export interface Contornos {
   inicioZona: Int32Array;
 }
 
+/** Líneas de un dibujo redibujadas como vectores (ver `core/trazos.ts`). */
+export interface Trazos {
+  /** x0, y0, x1, y1, … de todos los trazos, en píxeles de trabajo */
+  puntos: Float32Array;
+  /** trazo i: pares de puntos desde inicio[i] hasta inicio[i+1] */
+  inicio: Int32Array;
+  /** ancho parejo de cada trazo, en píxeles de trabajo */
+  ancho: Float32Array;
+}
+
 export interface Etiquetas {
   x: Int32Array;
   y: Int32Array;
@@ -78,6 +88,8 @@ export interface Lamina {
   bloqueDeColor: Int32Array;
   /** W*H, opacidad 0–255 de las líneas del dibujo impresas (todo 0 si no hay) */
   tinta: Uint8Array;
+  /** solo dibujos: las líneas como vectores, para imprimirlas nítidas en lugar de `tinta` */
+  trazos?: Trazos;
   /** true si la imagen era un dibujo en blanco y negro: los colores son sugeridos, no los de la imagen */
   esDibujo: boolean;
   etiquetas: Etiquetas;

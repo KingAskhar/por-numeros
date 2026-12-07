@@ -33,8 +33,10 @@ import { mulberry32, SEMILLA } from './rng';
  *       ilustrador) cuando la hay.
  * v12 → dibujos: las manchas negras gruesas son zonas para pintar, no tinta impresa
  *       (las fotos y las ilustraciones no cambian).
+ * v13 → dibujos: sin tiras de la guía pegadas a las líneas, puntos redondos como zonas y líneas
+ *       redibujadas como vectores parejos (las fotos y las ilustraciones no cambian).
  */
-export const VERSION_PIPELINE = 12;
+export const VERSION_PIPELINE = 13;
 
 export interface ParametrosDificultad {
   /** lado mayor de la resolución de trabajo, en px */
@@ -244,7 +246,9 @@ export function procesar(
 /** Arreglos de la lámina que se pueden transferir del worker sin copiarlos. */
 export function transferibles(l: Lamina): Transferable[] {
   const c = l.contornos;
+  const t = l.trazos ? [l.trazos.puntos.buffer, l.trazos.inicio.buffer, l.trazos.ancho.buffer] : [];
   return [
+    ...t,
     l.zonaDePixel.buffer,
     l.colorDeZona.buffer,
     l.bloqueDeColor.buffer,

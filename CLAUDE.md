@@ -57,7 +57,8 @@ src/
     dibujo.ts             # dibujos en blanco y negro: detección, líneas, cierre de huecos
     lamina-dibujo.ts      # dibujo → Lámina (zonas entre líneas)
     dibujo-colores.ts     # dibujos sin guía: fondo suave y zonas simétricas del mismo color
-    manchas.ts            # dibujos: manchas negras gruesas → zonas para pintar (apertura morfológica)
+    manchas.ts            # dibujos: manchas negras gruesas y puntos redondos → zonas para pintar
+    trazos.ts             # dibujos: la tinta como vectores (eje Zhang-Suen, cadenas, ancho parejo)
     colores-guia.ts       # dibujos con guía: colores de la versión del ilustrador
     dificultad.ts         # dificultad automática y tope de 150 colores
     pipeline.ts           # orquesta todo: imagen → Lámina
@@ -68,6 +69,7 @@ src/
   render/
     board.ts              # dibuja la lámina en canvas (relleno vectorial, repintado por bbox)
     animacion.ts          # relleno circular animado desde el toque
+    tinta.ts              # capa de las líneas del dibujo (trazos vectoriales nítidos o tinta)
     numeros.ts            # capa de números nítida según el zoom
     viewport.ts           # zoom, desplazamiento, pellizco, rueda, pintar arrastrando
     geometria.ts          # rectángulos y trazado de zonas/cadenas
@@ -173,7 +175,7 @@ Pasos, en este orden:
 8. Componentes finales, transformada de distancia, y la etiqueta de cada zona en su punto más interior (polo de inaccesibilidad aproximado).
 9. Paleta: color promedio RGB de cada grupo, ordenada por luminancia, eliminando colores sin píxeles.
 
-Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original. Desde v11 se cierran los huecos de hasta 4 px entre líneas (`cerrarHuecos`, cierre con disco de radio 2). Desde v12 las manchas negras gruesas (`manchas.ts`: apertura con disco de radio 6 a lado 1200 sobre las líneas con huecos cerrados, área ≥ 1,5 × mínima y ≥ 8·r², centro a ≥ 1,5·r del borde) son zonas propias y no se imprimen; los trazos finos y los puntos chicos siguen impresos. Si una mancha termina fusionada con una vecina, conserva su tinta. Sin guía, el fondo (zona grande que toca el borde) va en crema y, si el dibujo es simétrico (eje vertical donde ≥ 45 % de las líneas coinciden con su reflejo), las zonas en espejo llevan el mismo color. Con guía (`imagenColores`, la página coloreada por el ilustrador alineada por `scripts/alinear-colores.mjs`), las regiones también se cortan donde la guía cambia de color y el color de cada zona es el promedio de la guía en su interior (a ≥ 3 px del borde), agrupado por ΔE2000 < 9.
+Dibujos en blanco y negro (`esDibujoParaColorear` en `dibujo.ts`, decidido sobre la imagen sin suavizar): se procesan con lado 1200 (`lamina-dibujo.ts`). Las zonas son los espacios entre las líneas (L* < 62), las líneas se reparten entre las zonas vecinas y se imprimen encima; se fusionan las zonas pequeñas y delgadas (área mínima escalada a la resolución). Los colores son sugeridos: cada parte (`calcularBloques`) recibe una familia de tono (`paletaSugerida`) y, dentro de la parte, las zonas grandes van con la variante clara. La lámina lleva `esDibujo: true` y no revela la original. Desde v11 se cierran los huecos de hasta 4 px entre líneas (`cerrarHuecos`, cierre con disco de radio 2). Desde v12 las manchas negras gruesas (`manchas.ts`: apertura con disco de radio 6 a lado 1200 sobre las líneas con huecos cerrados, área ≥ 1,5 × mínima y ≥ 8·r², centro a ≥ 1,5·r del borde) son zonas propias y no se imprimen; los trazos finos y los puntos chicos siguen impresos. Si una mancha termina fusionada con una vecina, conserva su tinta. Desde v13: los puntos redondos (apertura de radio 3 sobre la tinta sin cerrar, centro ≥ 5 px y área < 2·π·centro²; los de una mariquita) también son zonas; las líneas se redibujan como vectores (`trazos.ts`: eje de la tinta, cadenas de cruce a cruce, promedio móvil + Douglas-Peucker + Chaikin, ancho parejo por cadena = mediana del grosor original, entre 1,3 y 7 px a lado 1200) y el tablero las pinta a su resolución (`render/tinta.ts`), nítidas y sin grumos. Sin guía, el fondo (zona grande que toca el borde) va en crema y, si el dibujo es simétrico (eje vertical donde ≥ 45 % de las líneas coinciden con su reflejo), las zonas en espejo llevan el mismo color. Con guía (`imagenColores`, la página coloreada por el ilustrador alineada por `scripts/alinear-colores.mjs`), las regiones también se cortan donde la guía cambia de color y el color de cada zona es el promedio de la guía en su interior (a ≥ 3 px del borde), agrupado por ΔE2000 < 9. Desde v13 la guía no cuenta a ≤ 3 px de una línea, ni su negro a ≤ 9 px, ni las tiras corridas (pedazos enteros a ≤ 9 px de una línea con el color del otro lado, o que tocan línea de un solo lado): se rellenan desde el resto de la región. Así no quedan «dobles líneas» ni manchas oscuras pegadas a los trazos. Las manchas no se cortan por la guía.
 
 Cortes de zonas grandes en fotos (`dividir.ts`, v9): semillas iniciales en rejilla y después k-means sobre (L* desenfocada con radio 5, x, y), donde ΔL = 8 pesa lo mismo que alejarse el tamaño de una pieza: los cortes siguen luces y sombras grandes, no líneas rectas.
 
@@ -225,7 +227,7 @@ Al terminar, el worker devuelve los arreglos como `Transferable` para no copiarl
 
 ## Hoja de ruta
 
-Estado al 7 de diciembre de 2026 (v0.10.1, procesador v12): fases 1, 2, 3 y 4 completas; del plan, Fase A casi completa (A2 y A4 en versión simple) y Fase B en parte (fondo, simetría y colores de Matet). Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
+Estado al 7 de diciembre de 2026 (v0.10.1, procesador v13 sin publicar): fases 1, 2, 3 y 4 completas; del plan, Fase A casi completa (A2 y A4 en versión simple) y Fase B en parte (fondo, simetría y colores de Matet). Ideas extra tomadas de Happy Color en `docs/happy-color.md`.
 
 Fase 1, migración (hecha):
 
@@ -267,6 +269,7 @@ Fase 4, app Android (decidido con el usuario el 1 de diciembre de 2026):
 13. ✅ Pendientes del 3 de diciembre de 2026 (pipeline v11): `juego.ts` dividido en módulos, líneas del tablero más gruesas (en píxeles de trabajo, se ven igual al ver la lámina entera en el teléfono) y suaves entre piezas del mismo color, huecos cerrados en dibujos, colores de Matet en sus 28 dibujos, fondo y simetría en los demás, PWA y estadísticas.
 14. ✅ Notas del usuario del 7 de diciembre de 2026 (pipeline v12): en los dibujos de la biblioteca las manchas negras (manchas de la jirafa, sombras, rayado) tapaban lo que había que pintar; ahora son zonas propias. Ajuste «Fondo del tablero» en Configuración: con puntos (el del tema) o blanco liso con sombra suave alrededor de la lámina.
 15. ✅ Modo desarrollador (7 de diciembre de 2026, pedido del usuario para hacer pruebas): 7 toques sobre la versión en Configuración; varita infinita y «Pintar todo».
+16. ✅ Bordes de los dibujos (7 de diciembre de 2026, pipeline v13, pedido del usuario con la mariquita): sin doble línea ni manchas de la guía junto a los trazos, puntos de la mariquita como zonas, y líneas vectoriales parejas y nítidas con cualquier zoom.
 
 Siguiente: [docs/PLAN-2-diciembre.md](docs/PLAN-2-diciembre.md), en orden: Fase A (✅ A0, A1, A3 y A5; A2 y A4 en versión simple, el grafo de regiones queda si hace falta), Fase B (✅ fondo suave, simetría y colores de Matet; faltan formas repetidas y paletas armoniosas) y Fase C (IA: C1 foto → dibujo de líneas; C2 la IA **solo sugiere** los colores de cada zona, nunca colorea el dibujo: pinta el usuario). Confirmar con el usuario el plan corto de cada fase antes de empezar.
 

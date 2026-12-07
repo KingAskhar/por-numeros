@@ -116,7 +116,7 @@ export function lineasParejas(opacidad: Uint8Array, W: number, H: number): Uint8
 }
 
 /** Adelgazamiento de Zhang-Suen sobre una máscara 0/1, en el lugar. El borde de la imagen cuenta como 0. */
-function adelgazar(m: Uint8Array, W: number, H: number): void {
+export function adelgazar(m: Uint8Array, W: number, H: number): void {
   const borrar = new Int32Array(W * H);
   for (let cambio = true; cambio;) {
     cambio = false;

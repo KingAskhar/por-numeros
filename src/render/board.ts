@@ -2,6 +2,7 @@ import { rgbCss } from '../core/color';
 import type { Lamina } from '../types';
 import { caminoCadena, caminoZona, type Rect, rectDeZona, rectsSeCruzan, rectUnion } from './geometria';
 import { ESTILO_LINEA, nivelesDeLinea } from './lineas';
+import { crearCapaTinta, dibujarCapaTinta } from './tinta';
 
 export type Modo = 'juego' | 'resultado' | 'lamina';
 
@@ -37,7 +38,7 @@ export class Tablero {
   private readonly resalte: string;
   /** peso de línea de cada cadena de contorno: 0 suave, 1 media, 2 fuerte */
   private readonly nivelCadena: Uint8Array;
-  /** líneas del dibujo impresas (W×H, se escala con suavizado), o null si la imagen no tiene */
+  /** líneas del dibujo impresas (ver `render/tinta.ts`), o null si la imagen no tiene */
   private readonly capaTinta: HTMLCanvasElement | null;
   /** pintura libre: color elegido por zona (0xRRGGBB, -1 = el de la paleta); se lee en vivo */
   private libres: Int32Array | null = null;
@@ -142,10 +143,7 @@ export class Tablero {
     // Líneas del dibujo: siempre visibles, como en un libro para colorear (con la imagen original
     // revelada ya están en la foto, así que en «resultado» no se repiten).
     if (this.capaTinta && !(modo === 'resultado' && this.revelar)) {
-      const w = r.x1 - r.x0;
-      const h = r.y1 - r.y0;
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(this.capaTinta, r.x0, r.y0, w, h, r.x0, r.y0, w, h);
+      dibujarCapaTinta(ctx, this.capaTinta, this.lamina.ancho, r.x0, r.y0, r.x1, r.y1);
     }
     ctx.restore();
   }
@@ -230,24 +228,6 @@ export class Tablero {
     for (const z of zonas) r = rectUnion(r, rectDeZona(this.lamina.bbox, z, 2));
     if (r) this.dibujar(estado, r);
   }
-}
-
-/** Color de las líneas impresas (casi negro, levemente azulado como el resto de la interfaz). */
-const COLOR_TINTA = [38, 42, 52] as const;
-
-function crearCapaTinta(l: Lamina): HTMLCanvasElement | null {
-  const { ancho: W, alto: H, tinta } = l;
-  if (!tinta.some((v) => v > 0)) return null;
-  const c = crearCanvas(W, H);
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  const img = ctx.createImageData(W, H);
-  for (let p = 0; p < W * H; p++) {
-    if (!tinta[p]) continue;
-    img.data.set([COLOR_TINTA[0], COLOR_TINTA[1], COLOR_TINTA[2], tinta[p]], p * 4);
-  }
-  ctx.putImageData(img, 0, 0);
-  return c;
 }
 
 function crearCanvas(w: number, h: number): HTMLCanvasElement {

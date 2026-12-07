@@ -2,6 +2,8 @@ import { transformadaDistancia } from './distance';
 
 /** Profundidad mínima del centro de una mancha, en múltiplos del radio de la apertura. */
 const ANCHO_CENTRO = 1.5;
+/** Un punto es «redondo» si su área es menor a este múltiplo de π × profundidad². */
+const REDONDEZ = 2;
 
 /**
  * Manchas negras de un dibujo (manchas de la jirafa, sombras rellenas): partes de la tinta tan
@@ -19,10 +21,39 @@ export function manchasDelDibujo(
   radio: number,
   areaMin: number,
 ): Uint8Array {
+  const d = profundidadDeTinta(lineas, W, H);
+  return sinManchasChicas(abrir(lineas, d, W, H, radio), d, W, H, areaMin, radio * ANCHO_CENTRO, Infinity);
+}
+
+/**
+ * Puntos negros redondos (los de una mariquita, una pupila grande): más finos que una mancha pero
+ * compactos. Apertura con un disco de radio `radio`, y quedan las componentes de al menos
+ * `areaMin` píxeles, con centro de al menos `centroMin` de profundidad y casi redondas (área menor
+ * a `REDONDEZ` × π × profundidad²): un tramo grueso de un contorno es alargado y no pasa.
+ */
+export function puntosDelDibujo(
+  lineas: Uint8Array,
+  W: number,
+  H: number,
+  radio: number,
+  areaMin: number,
+  centroMin: number,
+): Uint8Array {
+  const d = profundidadDeTinta(lineas, W, H);
+  return sinManchasChicas(abrir(lineas, d, W, H, radio), d, W, H, areaMin, centroMin, REDONDEZ);
+}
+
+/** Distancia de cada píxel de tinta al borde de la tinta. */
+function profundidadDeTinta(lineas: Uint8Array, W: number, H: number): Float32Array {
   const n = W * H;
   const tinta = new Int32Array(n);
   for (let p = 0; p < n; p++) tinta[p] = lineas[p];
-  const d = transformadaDistancia(tinta, W, H);
+  return transformadaDistancia(tinta, W, H);
+}
+
+/** Apertura morfológica de la tinta con un disco de radio `radio` (`d`: profundidad de la tinta). */
+function abrir(lineas: Uint8Array, d: Float32Array, W: number, H: number, radio: number): Uint8Array {
+  const n = W * H;
   // Disco de radio `radio` (sin el centro).
   const dx: number[] = [];
   const dy: number[] = [];
@@ -49,7 +80,7 @@ export function manchasDelDibujo(
       }
     }
   }
-  return sinManchasChicas(abierta, d, W, H, areaMin, radio * ANCHO_CENTRO);
+  return abierta;
 }
 
 /** Recorre la componente (vecindad 4) de `inicio` en `m`; deja sus píxeles en `miembros` y devuelve cuántos son. */
@@ -81,8 +112,9 @@ function componente(
 }
 
 /**
- * Quita las componentes de menos de `areaMin` píxeles o cuyo punto más profundo (`d`, distancia
- * al borde de la tinta) no llega a `centroMin`. Modifica y devuelve `m`.
+ * Quita las componentes de menos de `areaMin` píxeles, cuyo punto más profundo (`d`, distancia
+ * al borde de la tinta) no llega a `centroMin`, o de área mayor a `redondez` × π × profundidad².
+ * Modifica y devuelve `m`.
  */
 function sinManchasChicas(
   m: Uint8Array,
@@ -91,6 +123,7 @@ function sinManchasChicas(
   H: number,
   areaMin: number,
   centroMin: number,
+  redondez: number,
 ): Uint8Array {
   const n = W * H;
   const visto = new Uint8Array(n);
@@ -101,7 +134,8 @@ function sinManchasChicas(
     const total = componente(m, W, i, visto, pila, miembros);
     let centro = 0;
     for (let j = 0; j < total; j++) if (d[miembros[j]] > centro) centro = d[miembros[j]];
-    if (total < areaMin || centro < centroMin) for (let j = 0; j < total; j++) m[miembros[j]] = 0;
+    if (total < areaMin || centro < centroMin || total > redondez * Math.PI * centro * centro)
+      for (let j = 0; j < total; j++) m[miembros[j]] = 0;
   }
   return m;
 }

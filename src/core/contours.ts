@@ -280,7 +280,7 @@ const fraccionCorte = (dx: number, dy: number): number => {
   return largo > 0 ? Math.min(0.25, CORTE_MAX / largo) : 0.25;
 };
 
-function chaikinAbierto(p: number[]): number[] {
+export function chaikinAbierto(p: number[]): number[] {
   const n = p.length / 2;
   if (n < 3) return p.slice();
   const out: number[] = [p[0], p[1]];

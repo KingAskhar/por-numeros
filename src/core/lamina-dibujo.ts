@@ -19,9 +19,10 @@ import { transformadaDistancia } from './distance';
 import { calcularEtiquetas } from './labels';
 import { numerarConTope } from './numeracion';
 import type { ParametrosDificultad } from './pipeline';
-import { manchasDelDibujo, regionesDeManchas } from './manchas';
+import { manchasDelDibujo, puntosDelDibujo, regionesDeManchas } from './manchas';
 import { componentes, fusionar } from './regions';
 import { quitarTrazos } from './tinta';
+import { trazosDeTinta } from './trazos';
 
 /** Lado mayor con el que se procesa un dibujo: más alto que el de una foto para no cortar las líneas finas. */
 export const LADO_DIBUJO = 1200;
@@ -30,6 +31,9 @@ const RADIO_DELGADA = 1.6;
 const RADIO_CIERRE = 2;
 /** La tinta más gruesa que un disco de este radio (px de trabajo a `LADO_DIBUJO`) es una mancha: zona propia. */
 const RADIO_MANCHA = 6;
+/** Puntos redondos: apertura con este radio y centro de al menos esta profundidad (px a `LADO_DIBUJO`). */
+const RADIO_PUNTO = 3;
+const CENTRO_PUNTO = 5;
 /** Con guía de colores, zonas a menos de esta diferencia (ΔE2000) llevan el mismo color. */
 const UMBRAL_GUIA = 9;
 /** Tono del fondo de los dibujos sin guía: crema suave. */
@@ -64,18 +68,36 @@ export function procesarDibujo(
   const areaMin = Math.max(4, Math.round(params.areaMin * s * s));
 
   alProgreso('separando');
-  const lineas = cerrarHuecos(lineasDelDibujo(lab.L, n), W, H, RADIO_CIERRE);
+  const crudas = lineasDelDibujo(lab.L, n);
+  const lineas = cerrarHuecos(crudas, W, H, RADIO_CIERRE);
   // Las manchas se buscan con los huecos cerrados: así las rellenas con rayado también cuentan.
   const radioMancha = Math.max(2, (RADIO_MANCHA * Math.max(W, H)) / LADO_DIBUJO);
   const areaMancha = Math.max(Math.round(areaMin * 1.5), Math.round(8 * radioMancha * radioMancha));
   const manchas = manchasDelDibujo(lineas, W, H, radioMancha, areaMancha);
+  // Puntos redondos más chicos (mariquitas): con las líneas sin cerrar, para no unir trazos vecinos.
+  const ep = Math.max(W, H) / LADO_DIBUJO;
+  const radioPunto = Math.max(2, RADIO_PUNTO * ep);
+  const centroPunto = Math.max(2.5, CENTRO_PUNTO * ep);
+  const puntos = puntosDelDibujo(
+    crudas,
+    W,
+    H,
+    radioPunto,
+    Math.round(Math.PI * centroPunto * centroPunto),
+    centroPunto,
+  );
+  for (let p = 0; p < n; p++) if (puntos[p]) manchas[p] = 1;
   // Trazos finos: las líneas sin las manchas.
   const trazos = new Uint8Array(n);
   for (let p = 0; p < n; p++) trazos[p] = lineas[p] && !manchas[p] ? 1 : 0;
   let regiones = regionesDeManchas(regionesEntreLineas(lineas, W, H), manchas, W);
   // Con guía de colores, una región también se separa donde la guía cambia de color: así un
   // dibujo de líneas abiertas (pétalos que no cierran) igual queda en zonas con sentido.
-  if (guia) regiones = cortarPorColorGuia(regiones, guia, W, H, params);
+  if (guia) {
+    const cortes = cortarPorColorGuia(regiones, guia, lineas, manchas, W, H, params);
+    regiones = cortes.regiones;
+    guia = cortes.guia;
+  }
   let etiqueta = quitarTrazos(regiones, trazos, W, H);
   const pequena = (area: number): boolean => area < areaMin;
   const delgada = (area: number, radio: number): boolean => radio < RADIO_DELGADA * s && area < areaMin * 5;
@@ -138,6 +160,7 @@ export function procesarDibujo(
 
   alProgreso('trazando');
   const contornos = trazarContornos(zona, W, H, R);
+  const tinta = tintaSinManchas(opacidadDeLineas(lab.L, n), manchas, zona, areaDeZona);
 
   return {
     ancho: W,
@@ -146,7 +169,8 @@ export function procesarDibujo(
     zonaDePixel: zona,
     colorDeZona: numeracion.colorDeZona,
     bloqueDeColor: numeracion.bloqueDeColor,
-    tinta: tintaSinManchas(opacidadDeLineas(lab.L, n), manchas, zona, areaDeZona),
+    tinta,
+    trazos: trazosDeTinta(tinta, W, H, Math.max(W, H) / LADO_DIBUJO),
     esDibujo: true,
     etiquetas,
     bbox,
@@ -209,18 +233,37 @@ function ordenarPaleta(colores: RGB[]): { paleta: RGB[]; remap: Int32Array } {
   return { paleta: orden.map((c) => colores[c]), remap };
 }
 
+/** Cerca de las líneas del dibujo, el color de la guía no cuenta (px de trabajo a `LADO_DIBUJO`). */
+const BANDA_GUIA = 3;
+/** Un pedazo cuyo borde es línea en más de esta fracción está encerrado entre líneas: no es tira. */
+const LINEA_DOS_LADOS = 0.7;
+const DIR_X = [1, -1, 0, 0, 1, 1, -1, -1];
+const DIR_Y = [0, 0, 1, -1, 1, -1, 1, -1];
+/** Un pedazo de color de la guía que está entero a menos de este múltiplo de la banda es una tira. */
+const TIRA_GUIA = 3;
+/** Cerca de las líneas (a menos de una tira) tampoco cuenta la tinta negra de la guía (L* menor a este valor). */
+const L_TINTA_GUIA = 40;
+
 /**
  * Corta cada región entre líneas según los colores de la guía: colores automáticos de la guía
  * (con el umbral de la dificultad), dos pasadas de mayoría para quitar el grano del papel, y la
  * etiqueta nueva es (región, color). Las líneas siguen en -1.
+ *
+ * La guía tiene sus propias líneas negras, corridas unos píxeles de las del dibujo: junto a cada
+ * línea (y algo más lejos si la guía es negra allí), su color no se usa: se rellena desde el resto
+ * de la misma región (si la región entera es dudosa, se queda como está). Lo mismo con las
+ * tiras de color corridas (`marcarTiras`). Si no, quedaban tiras oscuras pegadas a las líneas
+ * («doble línea») y manchas al pintar.
  */
 function cortarPorColorGuia(
   regiones: Int32Array,
   guia: Uint8ClampedArray,
+  lineas: Uint8Array,
+  manchas: Uint8Array,
   W: number,
   H: number,
   params: ParametrosDificultad,
-): Int32Array {
+): { regiones: Int32Array; guia: Uint8ClampedArray } {
   const n = W * H;
   const lab = rgbaALab(guia, n);
   const centros = coloresAutomaticos(lab, n, params, mulberry32(SEMILLA + 2));
@@ -228,7 +271,207 @@ function cortarPorColorGuia(
   let color = asignar(lab, n, centros);
   color = mayoria(color, W, H, K);
   color = mayoria(color, W, H, K);
+  const banda = Math.max(2, Math.round((BANDA_GUIA * Math.max(W, H)) / LADO_DIBUJO));
+  const tira = TIRA_GUIA * banda;
+  const cerca = distanciaALineas(lineas, W, H, tira);
+  const dudoso = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    if (regiones[p] < 0 || manchas[p]) continue; // en las manchas, el negro de la guía es su color
+    dudoso[p] = cerca[p] <= banda || (cerca[p] <= tira && lab.L[p] < L_TINTA_GUIA) ? 1 : 0;
+  }
+  marcarTiras(regiones, color, fuenteSegura(regiones, dudoso, W), cerca, tira, K, manchas, dudoso, W, H);
+  const fuente = fuenteSegura(regiones, dudoso, W);
   const out = new Int32Array(n);
-  for (let p = 0; p < n; p++) out[p] = regiones[p] < 0 ? -1 : regiones[p] * K + color[p];
-  return out;
+  const limpia = new Uint8ClampedArray(guia);
+  for (let p = 0; p < n; p++) {
+    const f = fuente[p];
+    // Una mancha no se corta: los matices de la guía dentro de ella la partían en pedacitos.
+    out[p] = regiones[p] < 0 ? -1 : regiones[p] * K + (manchas[p] ? 0 : color[f]);
+    if (f !== p) limpia.set(guia.subarray(f * 4, f * 4 + 4), p * 4);
+  }
+  colorDominanteEnManchas(regiones, manchas, color, K, guia, limpia);
+  return { regiones: out, guia: limpia };
+}
+
+/**
+ * Cada mancha lleva en `limpia` un solo color: el más frecuente de la guía en su interior (negro
+ * donde el ilustrador la dejó negra, marrón en las manchas de la jirafa). El promedio mezclaba la
+ * tinta con el color de al lado y quedaban manchas de color barro. Modifica `limpia`.
+ */
+function colorDominanteEnManchas(
+  regiones: Int32Array,
+  manchas: Uint8Array,
+  color: Int32Array,
+  K: number,
+  guia: Uint8ClampedArray,
+  limpia: Uint8ClampedArray,
+): void {
+  const n = regiones.length;
+  const cuenta = new Map<number, Int32Array>();
+  for (let p = 0; p < n; p++) {
+    if (!manchas[p] || regiones[p] < 0) continue;
+    let c = cuenta.get(regiones[p]);
+    if (!c) {
+      c = new Int32Array(K);
+      cuenta.set(regiones[p], c);
+    }
+    c[color[p]]++;
+  }
+  // Por mancha, el primer píxel con el color más frecuente: su RGB pinta toda la mancha.
+  const muestra = new Map<number, number>();
+  for (let p = 0; p < n; p++) {
+    const c = manchas[p] && regiones[p] >= 0 ? cuenta.get(regiones[p]) : undefined;
+    if (!c || muestra.has(regiones[p])) continue;
+    let mejor = 0;
+    for (let k = 1; k < K; k++) if (c[k] > c[mejor]) mejor = k;
+    if (color[p] === mejor) muestra.set(regiones[p], p);
+  }
+  for (let p = 0; p < n; p++) {
+    const q = manchas[p] && regiones[p] >= 0 ? muestra.get(regiones[p]) : undefined;
+    if (q !== undefined) limpia.set(guia.subarray(q * 4, q * 4 + 4), p * 4);
+  }
+}
+
+/**
+ * Tiras: pedazos de un color de la guía que están enteros a menos de `tira` de una línea y cuyo
+ * color es el de la región del otro lado, o que tocan línea de un solo lado (la guía corrida más
+ * que la banda). Se marcan `dudoso`, salvo que la región no tenga otro pedazo
+ * seguro (una región angosta entre dos líneas conserva su color). Modifica `dudoso`.
+ */
+function marcarTiras(
+  regiones: Int32Array,
+  color: Int32Array,
+  fuente: Int32Array,
+  cerca: Uint8Array,
+  tira: number,
+  K: number,
+  manchas: Uint8Array,
+  dudoso: Uint8Array,
+  W: number,
+  H: number,
+): void {
+  const n = W * H;
+  const etiqueta = new Int32Array(n);
+  for (let p = 0; p < n; p++) etiqueta[p] = regiones[p] < 0 ? -1 : regiones[p] * K + color[fuente[p]];
+  const cc = componentes(etiqueta, W, H);
+  const lejos = new Uint8Array(cc.total);
+  for (let p = 0; p < n; p++) if (cerca[p] > tira) lejos[cc.zona[p]] = 1;
+  // Solo es tira si su color se derramó desde el otro lado de la línea: a `2 × tira` en alguna
+  // dirección hay el mismo color, lejos de las líneas, en otra región.
+  const votos = new Int32Array(cc.total);
+  const salto = 2 * tira;
+  for (let p = 0; p < n; p++) {
+    const c = cc.zona[p];
+    if (regiones[p] < 0 || lejos[c]) continue;
+    const x = p % W;
+    const y = (p - x) / W;
+    for (let v = 0; v < 8; v++) {
+      const xx = x + DIR_X[v] * salto;
+      const yy = y + DIR_Y[v] * salto;
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const q = yy * W + xx;
+      if (
+        regiones[q] >= 0 &&
+        regiones[q] !== regiones[p] &&
+        etiqueta[q] % K === etiqueta[p] % K &&
+        lejos[cc.zona[q]]
+      ) {
+        votos[c]++;
+        break;
+      }
+    }
+  }
+  // O si toca línea solo de un lado: una franja entre dos líneas (un ala angosta) es dibujo.
+  const borde = new Int32Array(cc.total);
+  const conLinea = new Int32Array(cc.total);
+  for (let p = 0; p < n; p++) {
+    if (regiones[p] < 0) continue;
+    const c = cc.zona[p];
+    const x = p % W;
+    for (let v = 0; v < 4; v++) {
+      if ((v === 0 && x === 0) || (v === 1 && x === W - 1)) continue;
+      const q = v === 0 ? p - 1 : v === 1 ? p + 1 : v === 2 ? p - W : p + W;
+      if (q < 0 || q >= n || cc.zona[q] === c) continue;
+      borde[c]++;
+      if (regiones[q] < 0) conLinea[c]++;
+    }
+  }
+  for (let c = 0; c < cc.total; c++) {
+    const derramada = votos[c] * 3 >= cc.area[c];
+    const unLado = conLinea[c] < borde[c] * LINEA_DOS_LADOS;
+    if (!derramada && !unLado) lejos[c] = 1;
+  }
+  let maxRegion = 0;
+  for (let p = 0; p < n; p++) if (regiones[p] > maxRegion) maxRegion = regiones[p];
+  // Píxeles seguros que le quedarían a cada región.
+  const seguros = new Int32Array(maxRegion + 1);
+  for (let p = 0; p < n; p++) {
+    if (regiones[p] >= 0 && !dudoso[p] && lejos[cc.zona[p]]) seguros[regiones[p]]++;
+  }
+  for (let p = 0; p < n; p++) {
+    if (regiones[p] >= 0 && !lejos[cc.zona[p]] && seguros[regiones[p]] > 0 && !manchas[p]) dudoso[p] = 1;
+  }
+}
+
+/** Pasos (vecindad 8) hasta la línea más cercana, hasta `tope`; más lejos queda `tope + 1`. */
+function distanciaALineas(lineas: Uint8Array, W: number, H: number, tope: number): Uint8Array {
+  const n = W * H;
+  const d = new Uint8Array(n).fill(Math.min(255, tope + 1));
+  const cola = new Int32Array(n);
+  let fin = 0;
+  for (let p = 0; p < n; p++) {
+    if (lineas[p]) {
+      d[p] = 0;
+      cola[fin++] = p;
+    }
+  }
+  for (let cabeza = 0; cabeza < fin; cabeza++) {
+    const p = cola[cabeza];
+    if (d[p] >= tope) continue;
+    const x = p % W;
+    const y = (p - x) / W;
+    for (let vy = Math.max(0, y - 1); vy <= Math.min(H - 1, y + 1); vy++) {
+      for (let vx = Math.max(0, x - 1); vx <= Math.min(W - 1, x + 1); vx++) {
+        const q = vy * W + vx;
+        if (d[q] > d[p] + 1) {
+          d[q] = d[p] + 1;
+          cola[fin++] = q;
+        }
+      }
+    }
+  }
+  return d;
+}
+
+/**
+ * Para cada píxel, el píxel de donde toma su color: él mismo si es seguro; si es `dudoso`, el
+ * seguro más cercano de su misma región (búsqueda en anchura, vecindad 4). Una región sin
+ * píxeles seguros conserva los suyos.
+ */
+function fuenteSegura(region: Int32Array, dudoso: Uint8Array, W: number): Int32Array {
+  const n = region.length;
+  const fuente = new Int32Array(n);
+  const cola = new Int32Array(n);
+  const listo = new Uint8Array(n);
+  let fin = 0;
+  for (let p = 0; p < n; p++) {
+    fuente[p] = p;
+    if (region[p] >= 0 && !dudoso[p]) {
+      listo[p] = 1;
+      cola[fin++] = p;
+    }
+  }
+  for (let cabeza = 0; cabeza < fin; cabeza++) {
+    const p = cola[cabeza];
+    const x = p % W;
+    for (let v = 0; v < 4; v++) {
+      if ((v === 0 && x === 0) || (v === 1 && x === W - 1)) continue;
+      const q = v === 0 ? p - 1 : v === 1 ? p + 1 : v === 2 ? p - W : p + W;
+      if (q < 0 || q >= n || listo[q] || !dudoso[q] || region[q] !== region[p]) continue;
+      listo[q] = 1;
+      fuente[q] = fuente[p];
+      cola[fin++] = q;
+    }
+  }
+  return fuente;
 }

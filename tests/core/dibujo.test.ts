@@ -107,6 +107,79 @@ describe('manchas negras gruesas', () => {
   });
 });
 
+describe('puntos negros redondos', () => {
+  // Círculo de línea fina con tres puntos negros de radio 9 adentro, como una mariquita.
+  const W5 = 400;
+  const H5 = 300;
+  const mariquita = imagen(W5, H5, (x, y) => {
+    if (Math.abs(Math.hypot(x - 200, y - 150) - 110) < 1.8) return [20, 20, 20];
+    for (const [cx, cy] of [
+      [160, 120],
+      [240, 130],
+      [200, 200],
+    ]) {
+      if (Math.hypot(x - cx, y - cy) < 9) return [20, 20, 20];
+    }
+    return [252, 252, 250];
+  });
+  const l = procesar(mariquita, W5, H5, opciones);
+
+  test('cada punto es una zona para pintar y no se imprime', () => {
+    const cuerpo = l.zonaDePixel[150 * W5 + 200];
+    for (const [cx, cy] of [
+      [160, 120],
+      [240, 130],
+      [200, 200],
+    ]) {
+      expect(l.zonaDePixel[cy * W5 + cx]).not.toBe(cuerpo);
+      expect(l.tinta[cy * W5 + cx]).toBe(0);
+    }
+  });
+
+  test('las líneas se redibujan como trazos vectoriales sobre la línea original', () => {
+    const t = l.trazos;
+    expect(t).toBeDefined();
+    if (!t) return;
+    expect(t.ancho.length).toBeGreaterThan(0);
+    // Todos los puntos de los trazos caen cerca del círculo (no sobre los puntos, que son zonas).
+    for (let i = 0; i < t.puntos.length; i += 2) {
+      const d = Math.abs(Math.hypot(t.puntos[i] - 200, t.puntos[i + 1] - 150) - 110);
+      expect(d).toBeLessThan(3);
+    }
+    for (const a of t.ancho) {
+      expect(a).toBeGreaterThan(1);
+      expect(a).toBeLessThan(6);
+    }
+  });
+});
+
+describe('guía de colores corrida', () => {
+  // Círculo dibujado; la guía lo pinta rojo pero corrido 5 px a la derecha, como un escaneo
+  // desalineado: no debe quedar una tira roja afuera ni una blanca adentro.
+  const W6 = 300;
+  const H6 = 240;
+  const R = 80;
+  const dibujo6 = imagen(W6, H6, (x, y) =>
+    Math.abs(Math.hypot(x - 150, y - 120) - R) < 1.8 ? [20, 20, 20] : [252, 252, 250],
+  );
+  const guia = imagen(W6, H6, (x, y) => {
+    const d = Math.hypot(x - 155, y - 120);
+    if (Math.abs(d - R) < 2.5) return [15, 15, 15];
+    return d < R ? [220, 40, 40] : [250, 245, 230];
+  });
+  const l = procesar(dibujo6, W6, H6, opciones, () => {}, Infinity, guia);
+  const colorEn = (x: number, y: number): [number, number, number] =>
+    l.paleta[l.colorDeZona[l.zonaDePixel[y * W6 + x]]];
+
+  test('adentro rojo y afuera claro, sin tiras junto a la línea', () => {
+    expect(colorEn(150, 120)[0]).toBeGreaterThan(180);
+    expect(colorEn(10, 10)[1]).toBeGreaterThan(200);
+    // Justo afuera del borde derecho (donde la guía roja se pasa) y adentro del izquierdo.
+    expect(l.zonaDePixel[120 * W6 + 150 + R + 4]).toBe(l.zonaDePixel[10 * W6 + 10]);
+    expect(l.zonaDePixel[120 * W6 + 150 - R + 4]).toBe(l.zonaDePixel[120 * W6 + 150]);
+  });
+});
+
 describe('colores con sentido en dibujos sin guía', () => {
   // Cara simétrica: contorno, dos ojos iguales y una boca, en negro sobre blanco.
   const W3 = 240;
