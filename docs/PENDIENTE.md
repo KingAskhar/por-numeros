@@ -6,8 +6,9 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.9.0** (Releases de GitHub, 3 de diciembre de 2026, procesador v11): `juego.ts` dividido en módulos; líneas del tablero más gruesas y suaves entre piezas del mismo color; dibujos con huecos cerrados, fondo suave y simetría; **28 páginas de Jean Matet con los colores del propio ilustrador** (`scripts/alinear-colores.mjs`); **PWA** instalable y sin conexión; **estadísticas** de sesiones en Configuración.
-- En el repositorio, sin publicar aún (7 de diciembre de 2026, procesador v12): las manchas negras gruesas de los dibujos son zonas para pintar (`src/core/manchas.ts`) y hay un ajuste «Fondo del tablero» (con puntos o blanco). Las láminas de dibujos ya empezadas muestran el aviso de que el progreso puede no coincidir.
+- Última versión publicada para Android: **v0.10.0** (7 de diciembre de 2026, procesador v12): manchas negras de los dibujos como zonas para pintar y ajuste «Fondo del tablero» (con puntos o blanco).
+- Anterior: **v0.9.0** (Releases de GitHub, 3 de diciembre de 2026, procesador v11): `juego.ts` dividido en módulos; líneas del tablero más gruesas y suaves entre piezas del mismo color; dibujos con huecos cerrados, fondo suave y simetría; **28 páginas de Jean Matet con los colores del propio ilustrador** (`scripts/alinear-colores.mjs`); **PWA** instalable y sin conexión; **estadísticas** de sesiones en Configuración.
+- En v0.10.0 las láminas de dibujos ya empezadas muestran el aviso de que el progreso puede no coincidir (`src/core/manchas.ts`).
 - Todo compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 - En Windows, si PowerShell bloquea `npx`, usar `npx.cmd` y `npm.cmd`.
 
