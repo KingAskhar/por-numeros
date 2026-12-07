@@ -6,7 +6,7 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 
 ## Estado
 
-- Última versión publicada para Android: **v0.11.1** (7 de diciembre de 2026, procesador v14): en los dibujos, patas, cuellos y cabezas ya no toman el color del entorno, las manchas rayadas van con el color de la guía y las líneas cortadas se unen.
+- Última versión publicada para Android: **v0.11.2** (7 de diciembre de 2026, procesador v15): en las imágenes subidas, las manchas y los puntos negros vuelven a imprimirse como líneas (antes salían manchas de colores al azar sobre pestañas, escamas y uniones de líneas). Los colores de los dibujos subidos siguen siendo sugeridos, sin relación con lo que muestra la imagen.
 - **v0.11.0** (7 de diciembre de 2026, procesador v13): dibujos sin doble línea ni manchas de la guía junto a los trazos, puntos redondos (mariquitas) como zonas y líneas vectoriales parejas y nítidas.
 - **v0.10.1** (7 de diciembre de 2026): modo desarrollador (Configuración → tocar 7 veces la versión; otra vez 7 para quitarlo) con varita infinita y «Pintar todo».
 - **v0.10.0** (7 de diciembre de 2026, procesador v12): manchas negras de los dibujos como zonas para pintar y ajuste «Fondo del tablero» (con puntos o blanco).
