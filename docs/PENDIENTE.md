@@ -15,6 +15,46 @@ Nota de traspaso para seguir el trabajo en otro computador. Al abrir una sesión
 - Todo compila y pasa `npm run typecheck`, `npm run lint`, `npm run test` y `npm run test:e2e`.
 - En Windows, si PowerShell bloquea `npx`, usar `npx.cmd` y `npm.cmd`.
 
+## En curso: prueba de colores sugeridos por IA (Fase C2, 7 de diciembre de 2026)
+
+El usuario eligió **colores sugeridos por IA** para los dibujos subidos (en lugar de paletas
+armoniosas o pintura libre primero) y aprobó este plan corto:
+
+1. **Prueba previa, sin tocar la app** (en curso): comparar servicios con dibujos de Matet y elegir.
+2. Configuración: sección «Colores con IA» con la clave del propio usuario (guardada solo en el
+   dispositivo) y el aviso de que el dibujo se envía al servicio.
+3. La IA sugiere un color por parte del dibujo (no por cada zona chica); los colores se guardan en
+   el proyecto para que la lámina se regenere igual. Sin clave, sin internet o si falla: colores de
+   ahora y un aviso. Procesador v16. Sin dependencias nuevas (llamada directa con `fetch`).
+
+El usuario eligió probar **solo Gemini** (gratis; Claude es de pago). Cómo seguir:
+
+1. El usuario crea una clave en aistudio.google.com y la guarda en `~/.claves-por-numeros.env`
+   (`notepad $HOME\.claves-por-numeros.env`, línea `GEMINI_API_KEY=...`). **Nunca** en el chat ni en
+   el repositorio (el repositorio y el APK son públicos). La clave del trabajo fue borrada.
+2. `npm run dev` y, en otra terminal, `node scripts/probar-colores-ia.mjs` (unos 15 min con 6
+   dibujos). Resultados en `.pruebas/colores-ia/`: dibujo marcado, vista con los colores de cada
+   modelo, del ilustrador y los actuales, y `resumen.json`.
+3. Mirar las vistas, no solo los números: el ΔE mide el parecido con los colores de Matet (antiguos
+   y apagados); un color natural puede verse bien y quedar lejos del de Matet.
+4. Mostrar los resultados al usuario y decidir con él antes de implementar los pasos 2 y 3.
+
+Resultados parciales en el trabajo (parecido = % del área con ΔE2000 < 20 contra el ilustrador):
+
+| Dibujo  | Colores actuales | gemini-3.8-flash | gemini-3.5-flash-lite |
+| ------- | ---------------- | ---------------- | --------------------- |
+| Rosa    | 6 %              | 0 % (133 s)      | 1 % (2,5 s)           |
+| Gallo   | 64 %             | 33 % (94 s)      | 35 % (3,2 s)          |
+| Jirafas | 86 %             | falló (503)      | 7 % (4,0 s)           |
+
+- `gemini-3.8-flash` estuvo casi siempre saturado (503 «high demand») y tardó 1,5–3 min; el liviano
+  `gemini-3.5-flash-lite` respondió en 2–4 s, lo único usable en la app. Hay que pedir el color en
+  hexadecimal explícitamente (la primera vez respondió «marrón dorado»).
+- **La rosa (`matet-fleurs-03`) no sirve para comparar**: sus líneas no cierran y la app junta
+  rosa, hojas y fondo en una sola zona gigante (37 zonas). Es un problema aparte de la app: sin
+  guía, los dibujos de líneas abiertas quedan con zonas enormes.
+- Faltan el caballo, la ronda y los pájaros, y revisar las vistas a ojo.
+
 ## Esperando decisión del usuario
 
 - **Obras a color de la biblioteca (31):** que el usuario diga cuáles quitar (borrar el archivo y su entrada en `biblioteca.json`).
